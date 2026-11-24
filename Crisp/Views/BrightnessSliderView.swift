@@ -64,6 +64,8 @@ struct BrightnessSliderView: View {
     @ObservedObject var display: DisplayInfo
     @ObservedObject private var brightnessService = BrightnessService.shared
     var compact: Bool = false  // Compact mode: hides the mode label row (used for top-level inline sliders)
+    /// Advanced Settings: never the mode row, not even with the debug switch.
+    var inForm = false
     @State private var localBrightness: Double = 50
     @State private var isDragging: Bool = false
     @State private var ddcStatus: Bool? = nil  // nil=unknown, true=DDC, false=Software
@@ -78,14 +80,12 @@ struct BrightnessSliderView: View {
     /// Debug switch: `defaults write com.crisp.app crisp.showBrightnessControlMode -bool true`
     /// (relaunch) shows the DDC/software mode row on every slider, for support threads.
     /// Read once at launch; no Settings row on purpose.
-    /// ponytail: reads the DDC latch only; an HDR-dimmed external shows "DDC" while
-    /// writing gamma. Fold in BrightnessService.hdrDimmedDisplays if that misleads.
     static let showControlMode = UserDefaults.standard.bool(forKey: "crisp.showBrightnessControlMode")
 
     var body: some View {
         VStack(spacing: 2) {
             // Shown outside compact mode, or always when the debug switch is set.
-            if !compact || Self.showControlMode {
+            if !inForm, !compact || Self.showControlMode {
             HStack(spacing: 4) {
                 Spacer()
                 if display.hasNativeBrightness {
@@ -206,6 +206,9 @@ struct BrightnessSliderView: View {
             localBrightness = display.brightness
             updateDDCStatus()
         }
+        .onReceive(NotificationCenter.default.publisher(for: BrightnessService.routeChanged)) { _ in
+            updateDDCStatus()
+        }
         .onChange(of: display.brightness) { _, newValue in
             // Holds at the click target until the fade catches up (see click-glide above).
             if clickGliding {
@@ -250,6 +253,12 @@ struct BrightnessSliderView: View {
     private var activeLimit: Double? { brightnessService.brightnessLimit(for: display) }
 
     private func updateDDCStatus() {
+        // Software by the user's choice or in HDR: writes still ack there, so the
+        // latch alone would say "DDC" while brightness goes through gamma.
+        if BrightnessService.shared.brightnessControlRow(for: display).shown == .software {
+            ddcStatus = .some(false)
+            return
+        }
         ddcStatus = BrightnessService.shared.isDDCAvailable(for: display.displayID)
     }
 
@@ -264,6 +273,23 @@ struct BrightnessSliderView: View {
     }
 }
 
+/// The "Combined" title over the combined brightness and volume sliders, shown when either is.
+struct CombinedHeaderBlock: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SectionDivider()
+            // Matches DisplayRowView's bold title so this reads as another row.
+            // 14pt inset matches the display titles; the sliders below use 12pt.
+            Text("Combined")
+                .fontWeight(.semibold)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .padding(.top, 6)
+                .padding(.bottom, 2)
+        }
+    }
+}
+
 struct CombinedBrightnessView: View {
     let displays: [DisplayInfo]
     @ObservedObject private var settings = SettingsService.shared
@@ -272,6 +298,7 @@ struct CombinedBrightnessView: View {
     @State private var dragConfirmed: Bool = false
     @State private var deferredFirstChange: Bool = false
     @State private var clickGliding: Bool = false
+    @State private var routeChanges = 0
 
     /// Externals define the shared scale; unlike the built-in panel, their
     /// current DDC percentage is already the combined control's reference.
@@ -280,7 +307,9 @@ struct CombinedBrightnessView: View {
         return externals.isEmpty ? displays : externals
     }
 
+    /// nil makes every display take the same percentage (CombinedBrightnessMath's fallback).
     private var referenceMaxNits: Double? {
+        guard settings.matchBrightnessByLuminance else { return nil }
         let values = referenceDisplays.compactMap(\.nominalMaxNits)
         guard !values.isEmpty else { return nil }
         return values.reduce(0, +) / Double(values.count)
@@ -288,18 +317,44 @@ struct CombinedBrightnessView: View {
 
     private var averageBrightness: Double {
         guard !referenceDisplays.isEmpty else { return 50 }
-        return referenceDisplays.map {
-            CombinedBrightnessMath.controlValue(
-                brightness: $0.brightness,
-                maxBrightness: $0.maxBrightness,
-                displayMaxNits: $0.nominalMaxNits,
+        return referenceDisplays.map { combinedControlValue(for: $0) }
+            .reduce(0, +) / Double(referenceDisplays.count)
+    }
+
+    /// The combined handle's position for one reference display. A display the
+    /// Brightness Control row shows as Software reports luminance through the
+    /// gamma square, every other route through its DDC-linear percent.
+    private func combinedControlValue(for display: DisplayInfo) -> Double {
+        if usesGammaCurve(display) {
+            return CombinedBrightnessMath.forcedSoftwareControlValue(
+                brightness: display.brightness,
+                displayMaxNits: display.nominalMaxNits,
                 referenceMaxNits: referenceMaxNits)
-        }.reduce(0, +) / Double(referenceDisplays.count)
+        }
+        return CombinedBrightnessMath.controlValue(
+            brightness: display.brightness,
+            maxBrightness: display.maxBrightness,
+            displayMaxNits: display.nominalMaxNits,
+            referenceMaxNits: referenceMaxNits)
+    }
+
+    /// A display the Brightness Control row shows as Software, while the combined slider
+    /// matches by luminance: with matching off every display takes the same percentage (#298).
+    private func usesGammaCurve(_ display: DisplayInfo) -> Bool {
+        settings.matchBrightnessByLuminance
+            && BrightnessService.shared.brightnessControlRow(for: display).shown == .software
     }
 
     private func targetBrightness(_ combined: Double, for display: DisplayInfo) -> Double {
         guard !display.isBuiltin else {
             return combined / 100.0 * display.maxBrightness
+        }
+        if usesGammaCurve(display) {
+            return CombinedBrightnessMath.forcedSoftwareTargetBrightness(
+                combined: combined,
+                maxBrightness: display.maxBrightness,
+                displayMaxNits: display.nominalMaxNits,
+                referenceMaxNits: referenceMaxNits)
         }
         return CombinedBrightnessMath.targetBrightness(
             combined: combined,
@@ -340,14 +395,9 @@ struct CombinedBrightnessView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            // Matches DisplayRowView's bold title so this reads as another row.
-            // 14pt inset matches the display titles; the slider below uses 12pt.
-            Text("Combined")
-                .fontWeight(.semibold)
-                .lineLimit(1)
-                .padding(.horizontal, 14)
-
+        // Read so a route change that publishes nothing on the display redraws the handle.
+        _ = routeChanges
+        return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
                 BrightnessStepButton(systemName: "sun.min.fill") { stepAll(-10.0) }
 
@@ -401,7 +451,7 @@ struct CombinedBrightnessView: View {
             }
             .padding(.horizontal, 12)
         }
-        .padding(.vertical, 6)
+        .padding(.bottom, 4)
         .background {
             // Mirrors the displays' real brightness so the combined handle glides in
             // sync; skipped while dragging (the drag itself drives the displays).
@@ -416,6 +466,10 @@ struct CombinedBrightnessView: View {
                 }
             }
         }
+        .onChange(of: settings.matchBrightnessByLuminance) { _, _ in
+            // The handle moves to the new scale; the displays change on the next slider move.
+            if !isDragging { combinedBrightness = averageBrightness }
+        }
         .onChange(of: settings.combinedBuiltinBrightnessFactor) { _, _ in
             // Visible immediately: keep the external reference fixed, re-aim the built-in.
             guard !isDragging else { return }
@@ -425,6 +479,14 @@ struct CombinedBrightnessView: View {
             }
         }
         .onAppear {
+            combinedBrightness = averageBrightness
+        }
+        .onReceive(NotificationCenter.default.publisher(for: BrightnessService.routeChanged)) { _ in
+            // A fallback latch, HDR, and a click in the Brightness Control row
+            // change which curve the readback uses without moving any display's
+            // brightness, so the probe-driven sync keeps the old handle position.
+            routeChanges += 1
+            guard !isDragging else { return }
             combinedBrightness = averageBrightness
         }
     }

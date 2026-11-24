@@ -45,8 +45,9 @@ ships as a result. Read this before touching DDCService or chasing a
 - In-app tell for a user's Mac (no scripts): `defaults write com.crisp.app
   crisp.showBrightnessControlMode -bool true`, relaunch Crisp. A caption
   above each brightness slider then reads DDC (green, a write or read
-  succeeded), Software (orange, the three-failure latch flipped to gamma),
-  or System for the built-in; nothing until the first write settles it.
+  succeeded), Software (orange, the three-failure latch flipped to gamma,
+  or Software chosen in the Brightness Control row), or System for the
+  built-in; nothing until the first write settles it.
   `-bool false` or `defaults delete` puts it back. Not in 1.5.0.
 - `scripts/ddc-write-probe.swift [aoc|dell] <value ... | burst>`: sends
   real brightness writes (visible on the monitor). `burst` simulates a
@@ -101,6 +102,29 @@ the walk failed, which mis-paired channels and drove the wrong monitor; the sort
 index doesn't track that the AVService order follows the framebuffer order within the
 same subtree, which is what proximity matching relies on instead.
 
+## Volume keys and the audio output (#276)
+
+Measured on 2× LG HDR 4K over DisplayPort, MacBook Pro M1 Max with the lid closed,
+macOS 26.6.2.
+
+macOS names identical displays `LG HDR 4K (1)` and `LG HDR 4K (2)`, while CoreAudio names
+both of their audio devices plain `LG HDR 4K`. The device UIDs carry vendor and product
+only (the second gets an extra `_xxxxxxxx` suffix), no serial, so neither the name nor
+the UID says which monitor is playing.
+
+The IORegistry does. Under each `dispextN`, next to the framebuffer (`AppleCLCD2`, whose
+path CoreDisplay reports as the display's location) and the DDC channel, a
+`DCPAVAudioDriver(iop-dcpextN-nub)` carries a `"device UID"` property equal to the
+CoreAudio UID. `VolumeService` finds the driver with the default output's UID and takes
+the display on the same `dispextN`; on the LGs that is the monitor actually playing.
+`"device UID"` is undocumented, so without it the names decide: an exact match, then a
+match without macOS's ` (n)` suffix (every such display steps, only one is audible),
+then the lone HDMI/DisplayPort candidate.
+
+`kAudioHardwareServiceDeviceProperty_VirtualMainVolume` is not settable on either LG
+output and is settable on the MacBook speakers. A Volume Keys selection only takes the
+keys when it isn't, so outputs macOS controls itself keep them.
+
 ## Failure classes and defenses
 
 | Failure | Symptom | Defense |
@@ -112,6 +136,7 @@ same subtree, which is what proximity matching relies on instead.
 | One display's I2C blocks for seconds | Every other display's slider stalls with it | Per-display serial queues; coalesced latest-wins writes; immediate software preview while the write is outstanding |
 | Channel goes deaf (no ack) | Writes fail cleanly | 3-failure latch to full-range software gamma; recovery on reconnect |
 | Monitor in HDR discards DDC writes (still acks) | 15-100% of slider dead, ack-based detection blind | HDR state routes the whole 0-100 range to software gamma |
+| Monitor acks brightness writes but never applies them (firmware; seen on a LEN Y27q-20 whose reads are all NULL frames) | Whole slider dead above the gamma-blend region, ack-based detection blind, reads give garbage so even max is unknowable | Software in the display's Brightness Control row sends the whole 0-100 range to software gamma (uuid-persisted, `crisp.brightnessForcedSoftware`) |
 | Firmware fills the high byte of the volume max (Dell S2725DSM replies 0xFF64 for 0 to 100, #162) | Volume keys and slider give only mute or full volume | Volume max taken from the low byte (`DDCVolumeMax`), the byte ddcutil reads 0x62 from |
 
 ## Recovery, in order of escalation

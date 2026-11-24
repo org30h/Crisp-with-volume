@@ -23,6 +23,10 @@ private func displayReconfigCallback(
         } else {
             // refreshExistingDisplayModes doesn't re-read bounds, so add/remove/move needs a rebuild.
             manager.refreshDisplays()
+            if flags.contains(.addFlag),
+               let display = manager.displays.first(where: { $0.displayID == displayID }) {
+                DisplayColorModeService.shared.restoreAfterConnectionIfNeeded(for: display)
+            }
         }
     }
 }
@@ -157,6 +161,7 @@ class DisplayManager: ObservableObject {
         // Display IDs can be reshuffled across a reconnect storm with no ID leaving the
         // online list, so drop the whole channel map; it lazily rebuilds on the next DDC op.
         DDCService.shared.invalidateAllChannelMappings()
+        VolumeService.shared.forgetAudioOutputTies()
 
         var displayCount: UInt32 = 0
         CGGetOnlineDisplayList(0, nil, &displayCount)
@@ -259,6 +264,7 @@ class DisplayManager: ObservableObject {
 
     /// Auto-enables HiDPI plist override for external 2K+ displays that don't have it yet.
     private func autoEnableHiDPIIfNeeded(for display: DisplayInfo) async {
+        guard !VirtualDisplayService.shared.isVirtualDisplay(display.displayID) else { return }
         let vendor = display.vendorNumber
         let product = display.modelNumber
         guard vendor != 0, product != 0 else { return }

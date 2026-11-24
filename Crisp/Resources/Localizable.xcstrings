@@ -1,73 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
-    ", collapsed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，已折叠"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，已摺疊"
-          }
-        }
-      }
-    },
-    ", expanded" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，已展开"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，已展開"
-          }
-        }
-      }
-    },
-    ", main display" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，主显示器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，主要顯示器"
-          }
-        }
-      }
-    },
-    ", selected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，已选中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "，已選取"
-          }
-        }
-      }
-    },
+    "" : {},
     "%@" : {
       "shouldTranslate" : false
     },
@@ -231,478 +165,152 @@
         }
       }
     },
+    "%d-bit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 位元"
+          }
+        }
+      }
+    },
     "%lld" : {
       "shouldTranslate" : false
     },
     "%lld%%" : {
       "shouldTranslate" : false
     },
-    "Another input disconnects this display. Reconnect it here to switch back." : {
+    ", collapsed" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切换到其他输入源会断开此显示器。在这里重新连接即可切换回来。"
+            "value" : "，已折叠"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "切換到其他輸入來源會中斷此顯示器的連線。在這裡重新連接即可切換回來。"
+            "value" : "，已摺疊"
           }
         }
       }
     },
-    "Auto-Disconnect Built-in" : {
+    ", expanded" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自动断开内建显示器"
+            "value" : "，已展开"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自動中斷內建顯示器連線"
+            "value" : "，已展開"
           }
         }
       }
     },
-    "Choose Again" : {
+    ", main display" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新选择"
+            "value" : "，主显示器"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新選擇"
+            "value" : "，主要顯示器"
           }
         }
       }
     },
-    "Crisp could not read which input this Mac is on. Choose it once in the menu." : {
+    ", selected" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 无法读取这台 Mac 使用的输入源。请在菜单中选择一次。"
+            "value" : "，已选中"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 無法讀取這台 Mac 使用的輸入來源。請在選單中選擇一次。"
+            "value" : "，已選取"
           }
         }
       }
     },
-    "Crisp could not read which input this Mac is on. Choose it once." : {
+    "A switch on each display row that disconnects it" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 无法读取这台 Mac 使用的输入源。请选择一次。"
+            "value" : "每个显示器行上用于断开该显示器的开关"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 無法讀取這台 Mac 使用的輸入來源。請選擇一次。"
+            "value" : "每個顯示器列上用來中斷該顯示器連線的開關"
           }
         }
       }
     },
-    "Combined Volume" : {
+    "About" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "组合音量"
+            "value" : "关于"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "組合音量"
+            "value" : "關於"
           }
         }
       }
     },
-    "Crisp needs System Audio Recording to examine the audio first." : {
+    "Absolute brightness ratio" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 需要“系统录音”权限来先分析音频。"
+            "value" : "绝对亮度比率"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 需要「系統錄音」權限來先分析音訊。"
+            "value" : "絕對亮度比率"
           }
         }
       }
     },
-    "Goes below the monitor's quietest volume step by lowering the sound on this Mac. The bottom quarter of the volume slider is software." : {
+    "Acknowledgments" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过降低这台 Mac 上的声音，让音量低于显示器最低的音量档位。音量滑块的下四分之一由软件实现。"
+            "value" : "致谢"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過降低這台 Mac 上的聲音，讓音量低於顯示器最低的音量檔位。音量滑桿的下四分之一由軟體實現。"
-          }
-        }
-      }
-    },
-    "Cross Unaligned Edges" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跨越未对齐的边缘"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跨越未對齊的邊緣"
-          }
-        }
-      }
-    },
-    "Input" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入源"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸入來源"
-          }
-        }
-      }
-    },
-    "Input %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入源 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸入來源 %@"
-          }
-        }
-      }
-    },
-    "Keeps the volume even across sound sources on this monitor's speakers, so a loud ad, a quiet video and different apps all play at a similar level. Needs the System Audio Recording permission, because Crisp has to examine the audio first to even out its loudness. Audio is processed on this Mac only, never recorded or sent anywhere." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "让这台显示器扬声器上不同声音来源的音量保持一致，很响的广告、很轻的视频和不同的 App 都会以相近的音量播放。需要“系统录音”权限，因为 Crisp 要先分析音频，才能均衡响度。音频只在这台 Mac 上处理，不会被录下或发送到任何地方。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讓這台顯示器喇叭上不同聲音來源的音量保持一致，很響的廣告、很小聲的影片和不同的 App 都會以相近的音量播放。需要「系統錄音」權限，因為 Crisp 要先分析音訊，才能均衡響度。音訊只在這台 Mac 上處理，不會被錄下或傳送到任何地方。"
-          }
-        }
-      }
-    },
-    "None" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無"
-          }
-        }
-      }
-    },
-    "Normalize Loudness" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "响度均衡"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "響度均衡"
-          }
-        }
-      }
-    },
-    "No sound is reaching Crisp. Allow Crisp under System Settings > Privacy & Security > Screen & System Audio Recording > System Audio Recording Only." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crisp 没有收到声音。请在“系统设置”>“隐私与安全性”>“屏幕与系统音频录制”>“仅系统音频录制”中允许 Crisp。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crisp 沒有收到聲音。請在「系統設定」>「隱私權與安全性」>「螢幕與系統音訊錄製」>「僅系統音訊錄製」中允許 Crisp。"
-          }
-        }
-      }
-    },
-    "Open Settings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开设置"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打開設定"
-          }
-        }
-      }
-    },
-    "Reading the inputs from the monitor…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在从显示器读取输入源…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在從顯示器讀取輸入來源…"
-          }
-        }
-      }
-    },
-    "Set Display Input" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置显示器输入源"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定顯示器輸入來源"
-          }
-        }
-      }
-    },
-    "Stays disconnected until you reconnect it here." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将保持断开，直到你在这里重新连接。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將保持中斷連線狀態，直到你在這裡重新連接。"
-          }
-        }
-      }
-    },
-    "Switch ${display} to ${input}" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将 ${display} 切换到 ${input}"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將 ${display} 切換到 ${input}"
-          }
-        }
-      }
-    },
-    "Switches a monitor to another input, such as HDMI 1 or 0x11, the same as choosing it in the menu. Reconnect Display switches it back to this Mac." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将显示器切换到其他输入源（例如 HDMI 1 或 0x11），与在菜单中选择它相同。“重新连接显示器”会将它切换回这台 Mac。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將顯示器切換到其他輸入來源（例如 HDMI 1 或 0x11），與在選單中選擇它相同。「重新連接顯示器」會將它切換回這台 Mac。"
-          }
-        }
-      }
-    },
-    "The monitor did not take the input change." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示器没有接受输入源更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示器沒有接受輸入來源變更。"
-          }
-        }
-      }
-    },
-    "The pointer jumps to the nearest display where edges don't line up" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在边缘未对齐处，指针会跳到最近的显示器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在邊緣未對齊處，指標會跳到最近的顯示器"
-          }
-        }
-      }
-    },
-    "This is the only display, so it stays connected while it shows the other input." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这是唯一的显示器，因此在显示其他输入源时仍保持连接。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "這是唯一的顯示器，因此在顯示其他輸入來源時仍保持連線。"
-          }
-        }
-      }
-    },
-    "Turns the built-in display off while an external display is connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接外接显示器时关闭内建显示器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "連接外接顯示器時關閉內建顯示器"
-          }
-        }
-      }
-    },
-    "When Night Shift turns off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜览关闭时"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜覽關閉時"
-          }
-        }
-      }
-    },
-    "When Night Shift turns on" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜览开启时"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜覽開啟時"
-          }
-        }
-      }
-    },
-    "×" : {
-      "shouldTranslate" : false
-    },
-    "∞" : {
-      "shouldTranslate" : false
-    },
-    "Activate" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "启用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "啟用"
-          }
-        }
-      }
-    },
-    "Active" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用中"
+            "value" : "致謝"
           }
         }
       }
@@ -755,6 +363,39 @@
         }
       }
     },
+    "Advanced Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级设置…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進階設定…"
+          }
+        }
+      }
+    },
+    "All Profiles" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部配置文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部描述檔"
+          }
+        }
+      }
+    },
     "All connected displays" : {
       "localizations" : {
         "zh-Hans" : {
@@ -787,19 +428,34 @@
         }
       }
     },
-    "All Profiles" : {
-      "extractionState" : "stale",
+    "Another input disconnects this display. Reconnect it from the menu bar to switch back." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部配置文件"
+            "value" : "切换到其他输入源会断开此显示器。从菜单栏重新连接即可切换回来。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部描述檔"
+            "value" : "切換到其他輸入來源會中斷此顯示器的連線。從選單列重新連接即可切換回來。"
+          }
+        }
+      }
+    },
+    "Another input disconnects this display. Reconnect it here to switch back." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到其他输入源会断开此显示器。在这里重新连接即可切换回来。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換到其他輸入來源會中斷此顯示器的連線。在這裡重新連接即可切換回來。"
           }
         }
       }
@@ -902,6 +558,22 @@
         }
       }
     },
+    "Arrange…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排列…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排列…"
+          }
+        }
+      }
+    },
     "Auto" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -935,6 +607,38 @@
         }
       }
     },
+    "Auto-Disconnect Built-in" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动断开内建显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動中斷內建顯示器連線"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動"
+          }
+        }
+      }
+    },
     "Automatically adjust brightness" : {
       "localizations" : {
         "zh-Hans" : {
@@ -947,6 +651,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動調整亮度"
+          }
+        }
+      }
+    },
+    "Automation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动化"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動化"
           }
         }
       }
@@ -968,22 +688,6 @@
         }
       }
     },
-    "blue" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "蓝色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "藍色"
-          }
-        }
-      }
-    },
     "Brightness" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -997,6 +701,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "亮度"
+          }
+        }
+      }
+    },
+    "Brightness Control" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "亮度控制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "亮度控制"
+          }
+        }
+      }
+    },
+    "Brightness Down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调低亮度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降低亮度"
+          }
+        }
+      }
+    },
+    "Brightness Keys" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "亮度键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "亮度鍵"
+          }
+        }
+      }
+    },
+    "Brightness Up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调高亮度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調高亮度"
           }
         }
       }
@@ -1049,39 +818,6 @@
         }
       }
     },
-    "Brightness Down" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "调低亮度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降低亮度"
-          }
-        }
-      }
-    },
-    "Brightness Keys" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "亮度键"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "亮度鍵"
-          }
-        }
-      }
-    },
     "Brightness keys need Accessibility access to redirect them to external displays. Grant it once and they start working, no restart." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1098,18 +834,18 @@
         }
       }
     },
-    "Brightness Up" : {
+    "Brightness limited to %lld%%" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "调高亮度"
+            "value" : "亮度上限为 %lld%%"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "調高亮度"
+            "value" : "亮度上限為 %lld%%"
           }
         }
       }
@@ -1126,22 +862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "內建顯示器"
-          }
-        }
-      }
-    },
-    "Absolute brightness ratio" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "绝对亮度比率"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "絕對亮度比率"
           }
         }
       }
@@ -1178,6 +898,22 @@
         }
       }
     },
+    "Changes the monitor's backlight." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调节显示器的背光。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整顯示器的背光。"
+          }
+        }
+      }
+    },
     "Check for Updates at Launch" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1191,6 +927,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟動時檢查更新"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢查更新項目…"
+          }
+        }
+      }
+    },
+    "Choose Again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新選擇"
           }
         }
       }
@@ -1223,6 +991,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在螢幕上任意位置按一下以選取顏色…"
+          }
+        }
+      }
+    },
+    "Click the cup to turn Keep Awake on or off, right-click it for a time limit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按杯子可打开或关闭防止睡眠，右键点按可设定时间限制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按一下杯子來開啟或關閉防止睡眠，按右鍵可設定時間限制"
           }
         }
       }
@@ -1307,6 +1091,22 @@
         }
       }
     },
+    "Color Mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "色彩模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "色彩模式"
+          }
+        }
+      }
+    },
     "Color Profile" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1356,6 +1156,22 @@
         }
       }
     },
+    "Combined Volume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合音量"
+          }
+        }
+      }
+    },
     "Combined brightness" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1368,6 +1184,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "合併亮度"
+          }
+        }
+      }
+    },
+    "Combined speaker volume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并扬声器音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併揚聲器音量"
+          }
+        }
+      }
+    },
+    "Command Line Tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令行工具"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令列工具"
           }
         }
       }
@@ -1420,6 +1268,54 @@
         }
       }
     },
+    "Copied" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷貝"
+          }
+        }
+      }
+    },
+    "Copies versions, displays and the last 30 minutes of Crisp's log to the clipboard, for a bug report." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将版本、显示器信息和 Crisp 最近 30 分钟的日志拷贝到剪贴板，用于提交问题报告。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將版本、顯示器資訊和 Crisp 最近 30 分鐘的記錄拷貝到剪貼簿，用於回報問題。"
+          }
+        }
+      }
+    },
+    "Copy Debug Info" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝调试信息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝除錯資訊"
+          }
+        }
+      }
+    },
     "Copy Display Name" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1436,6 +1332,22 @@
         }
       }
     },
+    "Copying…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拷贝…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拷貝…"
+          }
+        }
+      }
+    },
     "Create" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1448,6 +1360,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建立"
+          }
+        }
+      }
+    },
+    "Create Preset" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立預設組"
+          }
+        }
+      }
+    },
+    "Create Virtual Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建虚拟显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建立虛擬顯示器"
           }
         }
       }
@@ -1486,55 +1431,6 @@
         }
       }
     },
-    "Create Preset" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建预设"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建立預設組"
-          }
-        }
-      }
-    },
-    "Create Virtual Display" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建虚拟显示器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建立虛擬顯示器"
-          }
-        }
-      }
-    },
-    "Creating…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在创建…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在建立…"
-          }
-        }
-      }
-    },
     "Crisp Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1547,6 +1443,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crisp 顯示器"
+          }
+        }
+      }
+    },
+    "Crisp Preset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 預設組"
+          }
+        }
+      }
+    },
+    "Crisp Virtual" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 虚拟显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 虛擬顯示器"
+          }
+        }
+      }
+    },
+    "Crisp could not read which input this Mac is on. Choose it once in the menu." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 无法读取这台 Mac 使用的输入源。请在菜单中选择一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 無法讀取這台 Mac 使用的輸入來源。請在選單中選擇一次。"
+          }
+        }
+      }
+    },
+    "Crisp could not read which input this Mac is on. Choose it once." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 无法读取这台 Mac 使用的输入源。请选择一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 無法讀取這台 Mac 使用的輸入來源。請選擇一次。"
+          }
+        }
+      }
+    },
+    "Crisp is free. Donations keep it signed and notarized:" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 完全免费。赞助用于让它保持签名和公证："
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 完全免費。贊助讓它保持簽署和公證："
           }
         }
       }
@@ -1567,18 +1543,18 @@
         }
       }
     },
-    "Crisp Preset" : {
+    "Crisp needs System Audio Recording to examine the audio first." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 预设"
+            "value" : "Crisp 需要“系统录音”权限来先分析音频。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 預設組"
+            "value" : "Crisp 需要「系統錄音」權限來先分析音訊。"
           }
         }
       }
@@ -1602,18 +1578,50 @@
     "Crisp v%@" : {
       "shouldTranslate" : false
     },
-    "Crisp Virtual" : {
+    "Cross Unaligned Edges" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 虚拟显示器"
+            "value" : "跨越未对齐的边缘"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crisp 虛擬顯示器"
+            "value" : "跨越未對齊的邊緣"
+          }
+        }
+      }
+    },
+    "Current Brightness (%lld%%)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前亮度（%lld%%）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前亮度（%lld%%）"
+          }
+        }
+      }
+    },
+    "Current Level (%lld%%)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前音量（%lld%%）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前音量（%lld%%）"
           }
         }
       }
@@ -1650,6 +1658,38 @@
         }
       }
     },
+    "Custom" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂"
+          }
+        }
+      }
+    },
+    "Custom (%lld%%)…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义（%lld%%）…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂（%lld%%）…"
+          }
+        }
+      }
+    },
     "Custom…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1666,6 +1706,9 @@
         }
       }
     },
+    "DDC" : {
+      "shouldTranslate" : false
+    },
     "Dark Mode" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1679,6 +1722,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "深色模式"
+          }
+        }
+      }
+    },
+    "Darkens the picture. For a monitor that ignores brightness commands." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调暗画面。适用于忽略亮度指令的显示器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調暗畫面。適用於忽略亮度指令的顯示器。"
           }
         }
       }
@@ -1700,25 +1759,6 @@
         }
       }
     },
-    "DDC" : {
-      "shouldTranslate" : false
-    },
-    "Deactivate" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "停用"
-          }
-        }
-      }
-    },
     "Delete" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1731,6 +1771,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除"
+          }
+        }
+      }
+    },
+    "Disconnect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "断开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中斷連線"
           }
         }
       }
@@ -1816,6 +1872,40 @@
         }
       }
     },
+    "Display Mode" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示模式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示模式"
+          }
+        }
+      }
+    },
+    "Display Name" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示器名稱"
+          }
+        }
+      }
+    },
     "Display brightness" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1864,40 +1954,6 @@
         }
       }
     },
-    "Display Mode" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示模式"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示模式"
-          }
-        }
-      }
-    },
-    "Display Name" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示器名称"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示器名稱"
-          }
-        }
-      }
-    },
     "Display not found." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1926,6 +1982,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示器：%@"
+          }
+        }
+      }
+    },
+    "Displays" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示器"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -1959,6 +2047,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "啟用高解析度縮放"
+          }
+        }
+      }
+    },
+    "Enter a whole number from 1 to 100." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 1 到 100 之间的整数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入 1 到 100 之間的整數。"
+          }
+        }
+      }
+    },
+    "Every display control macOS hides, in one menu bar panel." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 藏起来的显示器控制，都装进这一个菜单栏面板。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 藏起來的顯示器控制，都裝進這一個選單列面板。"
           }
         }
       }
@@ -2108,6 +2228,22 @@
         }
       }
     },
+    "Follow the audio output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随音频输出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟隨音訊輸出"
+          }
+        }
+      }
+    },
     "Follow the pointer" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2124,18 +2260,66 @@
         }
       }
     },
-    "Speaker volume over DDC. Turn it off if the monitor stops answering, or on if it doesn't report volume." : {
+    "Free and open source." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过 DDC 控制扬声器音量。如果显示器停止响应，请关闭此项；如果显示器不报告音量，请打开此项。"
+            "value" : "免费开源。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透過 DDC 控制揚聲器音量。如果顯示器停止回應，請關閉此項目；如果顯示器不報告音量，請開啟此項目。"
+            "value" : "免費開源。"
+          }
+        }
+      }
+    },
+    "From" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從"
+          }
+        }
+      }
+    },
+    "From each panel's rated nits. HDR monitors report their HDR peak, so lower this if the built-in runs too bright" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据各屏幕的标称 nit 值计算。HDR 显示器报告的是其 HDR 峰值，若内建屏幕过亮请调低此值"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根據各螢幕的標稱 nit 值計算。HDR 顯示器報告的是其 HDR 峰值，若內建螢幕過亮請調低此值"
+          }
+        }
+      }
+    },
+    "Full Range" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全範圍"
           }
         }
       }
@@ -2285,6 +2469,22 @@
         }
       }
     },
+    "General" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一般"
+          }
+        }
+      }
+    },
     "Get Display Brightness" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2317,34 +2517,18 @@
         }
       }
     },
-    "gray" : {
+    "Goes below the monitor's quietest volume step by lowering the sound on this Mac. The bottom quarter of the volume slider is software." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "灰色"
+            "value" : "通过降低这台 Mac 上的声音，让音量低于显示器最低的音量档位。音量滑块的下四分之一由软件实现。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "灰色"
-          }
-        }
-      }
-    },
-    "green" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "绿色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "綠色"
+            "value" : "透過降低這台 Mac 上的聲音，讓音量低於顯示器最低的音量檔位。音量滑桿的下四分之一由軟體實現。"
           }
         }
       }
@@ -2365,6 +2549,38 @@
         }
       }
     },
+    "HDR is on, so the monitor sets its own backlight." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR 已开启，因此由显示器自行控制背光。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR 已開啟，因此由顯示器自行控制背光。"
+          }
+        }
+      }
+    },
+    "Hardware" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "硬件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "硬體"
+          }
+        }
+      }
+    },
     "Height" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2381,22 +2597,6 @@
         }
       }
     },
-    "Hide Notch Area" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隐藏刘海区域"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "隱藏瀏海區域"
-          }
-        }
-      }
-    },
     "HiDPI" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2409,6 +2609,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HiDPI"
+          }
+        }
+      }
+    },
+    "Hide Notch Area" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏刘海区域"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏瀏海區域"
           }
         }
       }
@@ -2494,18 +2710,34 @@
         }
       }
     },
-    "indigo" : {
+    "Input" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "靛蓝色"
+            "value" : "输入源"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "靛藍色"
+            "value" : "輸入來源"
+          }
+        }
+      }
+    },
+    "Input %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入源 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入來源 %@"
           }
         }
       }
@@ -2526,6 +2758,22 @@
         }
       }
     },
+    "Keep" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留"
+          }
+        }
+      }
+    },
     "Keep Awake" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2542,6 +2790,38 @@
         }
       }
     },
+    "Keep Awake in Menu Bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在菜单栏中显示防止睡眠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在選單列中顯示防止睡眠"
+          }
+        }
+      }
+    },
+    "Keep Awake until %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防止睡眠直到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防止睡眠直到 %@"
+          }
+        }
+      }
+    },
     "Keep display offsets" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2554,6 +2834,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保持亮度偏移"
+          }
+        }
+      }
+    },
+    "Keeps the volume even across sound sources on this monitor's speakers, so a loud ad, a quiet video and different apps all play at a similar level. Needs the System Audio Recording permission, because Crisp has to examine the audio first to even out its loudness. Audio is processed on this Mac only, never recorded or sent anywhere." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让这台显示器扬声器上不同声音来源的音量保持一致，很响的广告、很轻的视频和不同的 App 都会以相近的音量播放。需要“系统录音”权限，因为 Crisp 要先分析音频，才能均衡响度。音频只在这台 Mac 上处理，不会被录下或发送到任何地方。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓這台顯示器喇叭上不同聲音來源的音量保持一致，很響的廣告、很小聲的影片和不同的 App 都會以相近的音量播放。需要「系統錄音」權限，因為 Crisp 要先分析音訊，才能均衡響度。音訊只在這台 Mac 上處理，不會被錄下或傳送到任何地方。"
+          }
+        }
+      }
+    },
+    "Keyboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "键盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵盤"
           }
         }
       }
@@ -2607,18 +2919,18 @@
         }
       }
     },
-    "Command Line Tool" : {
+    "Limited Range" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "命令行工具"
+            "value" : "有限范围"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "命令列工具"
+            "value" : "有限範圍"
           }
         }
       }
@@ -2671,6 +2983,22 @@
         }
       }
     },
+    "MIT License" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT 许可证"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT 授權條款"
+          }
+        }
+      }
+    },
     "Main" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2688,6 +3016,118 @@
         }
       }
     },
+    "Main Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主顯示器"
+          }
+        }
+      }
+    },
+    "Manage Virtual Displays…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理虚拟显示器…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理虛擬顯示器…"
+          }
+        }
+      }
+    },
+    "Match brightness by luminance" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按尼特值匹配亮度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依尼特值匹配亮度"
+          }
+        }
+      }
+    },
+    "Matched by each display's rated nits" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按各显示器的额定尼特值匹配"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依各顯示器的額定尼特值匹配"
+          }
+        }
+      }
+    },
+    "Maximum Brightness" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大亮度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大亮度"
+          }
+        }
+      }
+    },
+    "Maximum Volume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大音量"
+          }
+        }
+      }
+    },
+    "Menu Bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "菜单栏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選單列"
+          }
+        }
+      }
+    },
     "Mirror" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2701,6 +3141,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鏡像輸出"
+          }
+        }
+      }
+    },
+    "Monitor Control" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器控制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示器控制"
           }
         }
       }
@@ -2734,6 +3190,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "多數尺寸經過縮放，會略顯模糊"
+          }
+        }
+      }
+    },
+    "Mute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靜音"
           }
         }
       }
@@ -2821,6 +3293,22 @@
         }
       }
     },
+    "Night Shift Schedule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜览时间表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜覽時間表"
+          }
+        }
+      }
+    },
     "Night Shift Temperature" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2833,6 +3321,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "夜覽色溫"
+          }
+        }
+      }
+    },
+    "No Limit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无限制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無限制"
           }
         }
       }
@@ -2869,6 +3373,22 @@
         }
       }
     },
+    "No sound is reaching Crisp. Allow Crisp under System Settings > Privacy & Security > Screen & System Audio Recording > System Audio Recording Only." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 没有收到声音。请在“系统设置”>“隐私与安全性”>“屏幕与系统音频录制”>“仅系统音频录制”中允许 Crisp。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 沒有收到聲音。請在「系統設定」>「隱私權與安全性」>「螢幕與系統音訊錄製」>「僅系統音訊錄製」中允許 Crisp。"
+          }
+        }
+      }
+    },
     "No virtual displays yet" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2897,6 +3417,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "非 HiDPI"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無"
+          }
+        }
+      }
+    },
+    "Normalize Loudness" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响度均衡"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "響度均衡"
           }
         }
       }
@@ -2934,22 +3486,6 @@
         }
       }
     },
-    "Off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關"
-          }
-        }
-      }
-    },
     "OK" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2967,6 +3503,22 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關"
+          }
+        }
+      }
+    },
     "On" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2979,6 +3531,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開設定"
           }
         }
       }
@@ -3012,38 +3580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開可以請我喝咖啡的頁面"
-          }
-        }
-      }
-    },
-    "Options" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选项"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選項"
-          }
-        }
-      }
-    },
-    "orange" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "橙色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "橙色"
           }
         }
       }
@@ -3130,22 +3666,6 @@
         }
       }
     },
-    "pink" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "粉色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "粉紅色"
-          }
-        }
-      }
-    },
     "Preset" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3212,6 +3732,22 @@
         }
       }
     },
+    "Presses the volume keys for the selected sound output. Needs Accessibility, like the brightness keys." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为所选的声音输出按下音量键。与亮度键一样需要辅助功能权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為所選的聲音輸出按下音量鍵。與亮度鍵一樣需要輔助使用權限。"
+          }
+        }
+      }
+    },
     "Profile" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3225,22 +3761,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "描述檔"
-          }
-        }
-      }
-    },
-    "purple" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "紫色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "紫色"
           }
         }
       }
@@ -3306,6 +3826,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結束 Crisp"
+          }
+        }
+      }
+    },
+    "Reading the inputs from the monitor…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在从显示器读取输入源…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在從顯示器讀取輸入來源…"
           }
         }
       }
@@ -3406,22 +3942,6 @@
         }
       }
     },
-    "red" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "红色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "紅色"
-          }
-        }
-      }
-    },
     "Refresh Rate" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3435,38 +3955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新頻率"
-          }
-        }
-      }
-    },
-    "Rotation" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "旋转"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "旋轉"
-          }
-        }
-      }
-    },
-    "Standard" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标准"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標準"
           }
         }
       }
@@ -3615,6 +4103,22 @@
         }
       }
     },
+    "Rotation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋转"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旋轉"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3627,6 +4131,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "儲存"
+          }
+        }
+      }
+    },
+    "Save a preset first" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先保存预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先儲存預設"
           }
         }
       }
@@ -3679,23 +4199,6 @@
         }
       }
     },
-    "Set %@ as Main Display" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将 %@ 设为主显示器"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將 %@ 設為主要顯示器"
-          }
-        }
-      }
-    },
     "Set ${display} to ${brightness} %" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3728,18 +4231,19 @@
         }
       }
     },
-    "Set as Main Display" : {
+    "Set %@ as Main Display" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "设为主显示器"
+            "value" : "将 %@ 设为主显示器"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "設為主要顯示器"
+            "value" : "將 %@ 設為主要顯示器"
           }
         }
       }
@@ -3772,6 +4276,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定顯示器 HDR"
+          }
+        }
+      }
+    },
+    "Set Display Input" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置显示器输入源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定顯示器輸入來源"
           }
         }
       }
@@ -3836,6 +4356,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定影像調整"
+          }
+        }
+      }
+    },
+    "Set Limit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定上限"
+          }
+        }
+      }
+    },
+    "Set as Main Display" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设为主显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設為主要顯示器"
           }
         }
       }
@@ -3938,22 +4490,6 @@
         }
       }
     },
-    "Show all resolutions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示所有分辨率"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示所有解析度"
-          }
-        }
-      }
-    },
     "Show Combined Brightness" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3966,6 +4502,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示合併亮度"
+          }
+        }
+      }
+    },
+    "Show Combined Volume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示合并音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示合併音量"
           }
         }
       }
@@ -4018,6 +4570,22 @@
         }
       }
     },
+    "Show all resolutions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示所有分辨率"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示所有解析度"
+          }
+        }
+      }
+    },
     "Smooth scaling" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4066,6 +4634,86 @@
         }
       }
     },
+    "Speaker volume over DDC. Turn it off if the monitor stops answering, or on if it doesn't report volume." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 DDC 控制扬声器音量。如果显示器停止响应，请关闭此项；如果显示器不报告音量，请打开此项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "透過 DDC 控制揚聲器音量。如果顯示器停止回應，請關閉此項目；如果顯示器不報告音量，請開啟此項目。"
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準"
+          }
+        }
+      }
+    },
+    "Start in HiDPI" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 HiDPI 启动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 HiDPI 啟動"
+          }
+        }
+      }
+    },
+    "Stays disconnected until you reconnect it from the menu bar." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将保持断开，直到你从菜单栏重新连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將保持中斷連線狀態，直到你從選單列重新連接。"
+          }
+        }
+      }
+    },
+    "Stays disconnected until you reconnect it here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将保持断开，直到你在这里重新连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將保持中斷連線狀態，直到你在這裡重新連接。"
+          }
+        }
+      }
+    },
     "Steps brightness like the brightness keys, on the same displays. For keyboards without them." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4082,18 +4730,18 @@
         }
       }
     },
-    "Presses the volume keys for the selected sound output. Needs Accessibility, like the brightness keys." : {
+    "Sunset to Sunrise" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为所选的声音输出按下音量键。与亮度键一样需要辅助功能权限。"
+            "value" : "日落到日出"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為所選的聲音輸出按下音量鍵。與亮度鍵一樣需要輔助使用權限。"
+            "value" : "日落到日出"
           }
         }
       }
@@ -4115,6 +4763,22 @@
         }
       }
     },
+    "Switch ${display} to ${input}" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 ${display} 切换到 ${input}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將 ${display} 切換到 ${input}"
+          }
+        }
+      }
+    },
     "Switch failed, please try again" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4127,6 +4791,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切換失敗，請重試"
+          }
+        }
+      }
+    },
+    "Switches a monitor to another input, such as HDMI 1 or 0x11, the same as choosing it in the menu. Reconnect Display switches it back to this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将显示器切换到其他输入源（例如 HDMI 1 或 0x11），与在菜单中选择它相同。“重新连接显示器”会将它切换回这台 Mac。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將顯示器切換到其他輸入來源（例如 HDMI 1 或 0x11），與在選單中選擇它相同。「重新連接顯示器」會將它切換回這台 Mac。"
           }
         }
       }
@@ -4212,18 +4892,98 @@
         }
       }
     },
-    "teal" : {
+    "The highest brightness Crisp may set on this display, as a percent of its full brightness (1 to 100)." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "蓝绿色"
+            "value" : "Crisp 在此显示器上可设置的最高亮度，以其最大亮度的百分比表示（1 到 100）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "藍綠色"
+            "value" : "Crisp 在此顯示器上可設定的最高亮度，以其最大亮度的百分比表示（1 到 100）。"
+          }
+        }
+      }
+    },
+    "The highest volume Crisp may set on this display, as a percent of its full volume (1 to 100)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 在此显示器上可设置的最高音量，以其最大音量的百分比表示（1 到 100）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp 在此顯示器上可設定的最高音量，以其最大音量的百分比表示（1 到 100）。"
+          }
+        }
+      }
+    },
+    "The monitor did not take the input change." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器没有接受输入源更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示器沒有接受輸入來源變更。"
+          }
+        }
+      }
+    },
+    "The monitor stopped answering. Click to keep brightness in software." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示器已停止响应。点按即可一直用软件调节亮度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示器已停止回應。按一下即可一律以軟體調整亮度。"
+          }
+        }
+      }
+    },
+    "The pointer jumps to the nearest display where edges don't line up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在边缘未对齐处，指针会跳到最近的显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在邊緣未對齊處，指標會跳到最近的顯示器"
+          }
+        }
+      }
+    },
+    "This is the only display, so it stays connected while it shows the other input." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是唯一的显示器，因此在显示其他输入源时仍保持连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是唯一的顯示器，因此在顯示其他輸入來源時仍保持連線。"
           }
         }
       }
@@ -4240,6 +5000,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此虛擬顯示器目前正在使用中。刪除它會立即停用。"
+          }
+        }
+      }
+    },
+    "To" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至"
           }
         }
       }
@@ -4295,6 +5071,22 @@
         }
       }
     },
+    "Turn Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
     "Turns Extra Brightness on or off for a display that supports it." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4323,6 +5115,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "為支援的外接顯示器開啟或關閉 HDR。"
+          }
+        }
+      }
+    },
+    "Turns the built-in display off while an external display is connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接外接显示器时关闭内建显示器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連接外接顯示器時關閉內建顯示器"
           }
         }
       }
@@ -4359,6 +5167,22 @@
         }
       }
     },
+    "Unable to switch color mode. Please try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法切换色彩模式，请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法切換色彩模式，請重試。"
+          }
+        }
+      }
+    },
     "Unable to switch to %@, please try again" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4371,6 +5195,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法切換到 %@，請重試"
+          }
+        }
+      }
+    },
+    "Until %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直到 %@"
+          }
+        }
+      }
+    },
+    "Until turned off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直到关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直到關閉"
           }
         }
       }
@@ -4439,22 +5295,6 @@
         }
       }
     },
-    "From each panel's rated nits. HDR monitors report their HDR peak, so lower this if the built-in runs too bright" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据各屏幕的标称 nit 值计算。HDR 显示器报告的是其 HDR 峰值，若内建屏幕过亮请调低此值"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根據各螢幕的標稱 nit 值計算。HDR 顯示器報告的是其 HDR 峰值，若內建螢幕過亮請調低此值"
-          }
-        }
-      }
-    },
     "Use brightness keys on external displays" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4470,9 +5310,6 @@
           }
         }
       }
-    },
-    "v%@" : {
-      "shouldTranslate" : false
     },
     "Value" : {
       "localizations" : {
@@ -4524,6 +5361,22 @@
         }
       }
     },
+    "Version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
+          }
+        }
+      }
+    },
     "Virtual Display" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4536,22 +5389,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "虛擬顯示器"
-          }
-        }
-      }
-    },
-    "Virtual display options" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "虚拟显示器选项"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "虛擬顯示器選項"
           }
         }
       }
@@ -4569,6 +5406,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "虛擬顯示器"
+          }
+        }
+      }
+    },
+    "Volume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量"
           }
         }
       }
@@ -4605,6 +5458,22 @@
         }
       }
     },
+    "Volume Keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音量鍵"
+          }
+        }
+      }
+    },
     "Volume Up" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4621,18 +5490,50 @@
         }
       }
     },
-    "Mute" : {
+    "Volume limited to %lld%%" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "静音"
+            "value" : "音量上限为 %lld%%"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "靜音"
+            "value" : "音量上限為 %lld%%"
+          }
+        }
+      }
+    },
+    "When Night Shift turns off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜览关闭时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜覽關閉時"
+          }
+        }
+      }
+    },
+    "When Night Shift turns on" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜览开启时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "夜覽開啟時"
           }
         }
       }
@@ -4670,6 +5571,153 @@
         }
       }
     },
+    "blue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍色"
+          }
+        }
+      }
+    },
+    "gray" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "灰色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "灰色"
+          }
+        }
+      }
+    },
+    "green" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绿色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "綠色"
+          }
+        }
+      }
+    },
+    "indigo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靛蓝色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靛藍色"
+          }
+        }
+      }
+    },
+    "orange" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "橙色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "橙色"
+          }
+        }
+      }
+    },
+    "pink" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粉色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粉紅色"
+          }
+        }
+      }
+    },
+    "purple" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紫色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紫色"
+          }
+        }
+      }
+    },
+    "red" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "红色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紅色"
+          }
+        }
+      }
+    },
+    "teal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝绿色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藍綠色"
+          }
+        }
+      }
+    },
+    "v%@" : {
+      "shouldTranslate" : false
+    },
     "yellow" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4686,293 +5734,11 @@
         }
       }
     },
-    "Maximum Volume" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大音量"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大音量"
-          }
-        }
-      }
+    "×" : {
+      "shouldTranslate" : false
     },
-    "No Limit" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无限制"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "無限制"
-          }
-        }
-      }
-    },
-    "Current Level (%lld%%)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前音量（%lld%%）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前音量（%lld%%）"
-          }
-        }
-      }
-    },
-    "Volume limited to %lld%%" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音量上限为 %lld%%"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "音量上限為 %lld%%"
-          }
-        }
-      }
-    },
-    "Custom (%lld%%)…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义（%lld%%）…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自訂（%lld%%）…"
-          }
-        }
-      }
-    },
-    "The highest volume Crisp may set on this display, as a percent of its full volume (1 to 100)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crisp 在此显示器上可设置的最高音量，以其最大音量的百分比表示（1 到 100）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crisp 在此顯示器上可設定的最高音量，以其最大音量的百分比表示（1 到 100）。"
-          }
-        }
-      }
-    },
-    "Set Limit" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设置上限"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定上限"
-          }
-        }
-      }
-    },
-    "Enter a whole number from 1 to 100." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入 1 到 100 之间的整数。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請輸入 1 到 100 之間的整數。"
-          }
-        }
-      }
-    },
-    "Maximum Brightness" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大亮度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大亮度"
-          }
-        }
-      }
-    },
-    "Current Brightness (%lld%%)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前亮度（%lld%%）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "目前亮度（%lld%%）"
-          }
-        }
-      }
-    },
-    "Brightness limited to %lld%%" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "亮度上限为 %lld%%"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "亮度上限為 %lld%%"
-          }
-        }
-      }
-    },
-    "The highest brightness Crisp may set on this display, as a percent of its full brightness (1 to 100)." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crisp 在此显示器上可设置的最高亮度，以其最大亮度的百分比表示（1 到 100）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crisp 在此顯示器上可設定的最高亮度，以其最大亮度的百分比表示（1 到 100）。"
-          }
-        }
-      }
-    },
-    "Night Shift Schedule" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜览时间表"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "夜覽時間表"
-          }
-        }
-      }
-    },
-    "Sunset to Sunrise" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日落到日出"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日落到日出"
-          }
-        }
-      }
-    },
-    "Custom" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自訂"
-          }
-        }
-      }
-    },
-    "From" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從"
-          }
-        }
-      }
-    },
-    "To" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "至"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "至"
-          }
-        }
-      }
-    },
-    "Save a preset first" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先保存预设"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請先儲存預設"
-          }
-        }
-      }
+    "∞" : {
+      "shouldTranslate" : false
     }
   },
   "version" : "1.0"
