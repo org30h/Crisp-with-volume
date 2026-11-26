@@ -142,6 +142,14 @@ struct CrispControlInputs: Codable, Equatable {
     let uuid: String
     let current: Int?
     let inputs: [CrispControlInput]
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(displayID, forKey: .displayID)
+        try container.encode(uuid, forKey: .uuid)
+        try container.encode(current, forKey: .current)
+        try container.encode(inputs, forKey: .inputs)
+    }
 }
 struct CrispControlInputChange: Equatable {
     let displayID: UInt32
@@ -1125,7 +1133,8 @@ enum CrispControlCLIModel {
             case (.invert, _): value = nil
             default: value = Double(arguments[4])
             }
-            return value.map { .init(command: .setImage, selector: arguments[2], setting: setting, value: $0) }
+            guard let value, value.isFinite else { return nil }
+            return .init(command: .setImage, selector: arguments[2], setting: setting, value: value)
         default: return nil
         }
     }
@@ -1170,7 +1179,7 @@ enum CrispControlText {
             return response.hdr.map { onOff($0.enabled) } ?? response.rotation.map { String($0.degrees) } ?? ""
         case .connectDisplay, .disconnectDisplay, .toggleDisplay, .setInput:
             guard let display = response.display else { return "" }
-            return display.name + ((display.connected ?? true) ? " connected" : " disconnected")
+            return printable(display.name) + ((display.connected ?? true) ? " connected" : " disconnected")
         case .listInputs:
             guard let inputs = response.inputs else { return "" }
             return table(inputs.inputs.map { [$0.value == inputs.current ? "*" : "", $0.name, String($0.value)] })
@@ -1179,7 +1188,7 @@ enum CrispControlText {
             guard let presets = response.presets, !presets.isEmpty else { return "no presets" }
             return table([["", "NAME", "CAPTURES", "ID"]]
                 + presets.map { [$0.active ? "*" : "", $0.name, $0.captures.joined(separator: ","), $0.id] })
-        case .applyPreset: return (response.skippedDisplays ?? []).map { "skipped \($0): not connected" }.joined(separator: "\n")
+        case .applyPreset: return (response.skippedDisplays ?? []).map { "skipped \(printable($0)): not connected" }.joined(separator: "\n")
         case .listVirtualDisplays, .setVirtualDisplay: return virtualText(response)
         case .setBrightness, .setBrightnessBoost, .setHDR, .setImage, .resetImage, .setRotation: return ""
         }
@@ -1187,7 +1196,7 @@ enum CrispControlText {
 
     /// A list prints a table; an on or off prints the state the display ended in.
     private static func virtualText(_ response: CrispControlResponse) -> String {
-        if let virtual = response.virtualDisplay { return virtual.name + " " + onOff(virtual.active) }
+        if let virtual = response.virtualDisplay { return printable(virtual.name) + " " + onOff(virtual.active) }
         guard let virtuals = response.virtualDisplays, !virtuals.isEmpty else { return "no virtual displays" }
         return table([["NAME", "RESOLUTION", "STATE", "ID"]] + virtuals.map {
             [$0.name, "\($0.width)x\($0.height)" + ($0.hiDPI ? " HiDPI" : ""), onOff($0.active), $0.id]
@@ -1229,14 +1238,21 @@ enum CrispControlText {
             }
             return [setting.rawValue, value]
         }
-        return "\(image.name) (\(image.displayID))\n" + table(rows + [["paused", image.paused ? "yes" : "no"]])
+        return "\(printable(image.name)) (\(image.displayID))\n" + table(rows + [["paused", image.paused ? "yes" : "no"]])
+    }
+
+    /// A monitor sets its own name (EDID), and a control character such as ESC in it would
+    /// reach the terminal as an escape sequence; each one prints as "?".
+    private static func printable(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { $0.properties.generalCategory == .control ? "?" : $0 }))
     }
 
     /// Columns padded to their widest cell, two spaces apart.
     private static func table(_ rows: [[String]]) -> String {
+        let rows = rows.map { $0.map(printable) }
         let widths = (0..<(rows.first?.count ?? 0)).map { column in rows.map { $0[column].count }.max() ?? 0 }
         return rows.map { row in
-            zip(row, widths).map { $0.padding(toLength: $1, withPad: " ", startingAt: 0) }
+            zip(row, widths).map { cell, width in cell + String(repeating: " ", count: width - cell.count) }
                 .joined(separator: "  ").replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression)
         }.joined(separator: "\n")
     }
