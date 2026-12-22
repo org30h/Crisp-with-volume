@@ -9,8 +9,8 @@ extension DisplayPreset {
     var chipColor: Color {
         Self.colorOptions.first(where: { $0.name == colorName })?.color ?? .indigo
     }
-    /// VoiceOver display name for a color option; option.name is an internal key,
-    /// so interpolating it raw leaves the color untranslated (e.g. "blue 颜色").
+    /// VoiceOver name for a color option; option.name is an internal key and would leave the color
+    /// untranslated.
     static func localizedColorName(_ name: String) -> String {
         switch name {
         case "blue": return String(localized: "blue")
@@ -30,10 +30,9 @@ extension DisplayPreset {
 
 // MARK: - PresetListView
 
-/// Section in MenuBarView listing user-created presets + Save Preset row.
 struct PresetListView: View {
     @ObservedObject private var presetService = PresetService.shared
-    // Accordion: only one editor is open at a time (docs/DESIGN.md).
+    // Accordion: one editor open at a time (docs/DESIGN.md).
     @State private var activeEditor: PresetEditor?
 
     private var userPresets: [DisplayPreset] {
@@ -47,6 +46,7 @@ struct PresetListView: View {
                     preset: preset,
                     isCurrentMatch: presetService.activePresetID == preset.id,
                     isApplying: presetService.applyingPresetID == preset.id,
+                    failure: presetService.applyFailure.flatMap { $0.presetID == preset.id ? $0.panelText : nil },
                     isEditing: Binding(
                         get: { activeEditor == .preset(preset.id) },
                         set: { activeEditor = $0 ? .preset(preset.id) : nil }
@@ -62,7 +62,6 @@ struct PresetListView: View {
     }
 }
 
-/// Which preset editor, if any, is currently open in the list.
 enum PresetEditor: Equatable {
     case preset(DisplayPreset.ID)
     case new
@@ -74,18 +73,18 @@ struct PresetRow: View {
     let preset: DisplayPreset
     let isCurrentMatch: Bool
     let isApplying: Bool
+    /// What the last apply of this preset could not do; gone after 3 s.
+    let failure: String?
 
     @Binding var isEditing: Bool
 
     @State private var isHovered = false
     @FocusState private var nameFocused: Bool
-    /// Spinner shown only when applying outlasts a beat: an instant apply (a
-    /// brightness-only preset, or one whose resolution already matches) would
-    /// otherwise flash the spinner for a frame every time its shortcut fires.
+    /// Spinner only when applying outlasts a beat, or an instant apply would flash it every time the shortcut
+    /// fires.
     @State private var showSpinner = false
 
-    /// Resolutions this preset will set, joined across displays; shown as a hover
-    /// tooltip (.help) to stay compact. Nil when the preset sets no resolution.
+    /// Resolutions this preset sets, shown as a hover tooltip; nil when it sets none.
     private var resolutionSummary: String? {
         let labels = preset.displays.compactMap { $0.width != nil ? $0.resolutionLabel : nil }
         return labels.isEmpty ? nil : labels.joined(separator: ", ")
@@ -106,9 +105,17 @@ struct PresetRow: View {
             } else {
                 rowContent
                     .transition(.opacity)
+                if let failure {
+                    Text(failure)
+                        .font(.caption)
+                        .foregroundColor(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 4)
+                }
             }
         }
-        // Collapse the inline edit form when the panel closes, so it reopens fresh.
         .onReceive(NotificationCenter.default.publisher(for: .crispPanelDidClose)) { _ in
             isEditing = false
         }
@@ -116,8 +123,8 @@ struct PresetRow: View {
             if applying {
                 Task {
                     try? await Task.sleep(for: .milliseconds(250))
-                    // Live service state, not the captured row value: a stale read
-                    // would raise the spinner after a fast apply already ended.
+                    // Live service state, not the captured row value: a stale read would raise the spinner
+                    // after a fast apply ended.
                     if PresetService.shared.applyingPresetID == preset.id { showSpinner = true }
                 }
             } else {
@@ -129,8 +136,7 @@ struct PresetRow: View {
     private var rowContent: some View {
         HStack(spacing: 8) {
             if showSpinner {
-                // Same footprint as MenuItemIcon (26pt chip), or the row height
-                // dips and the panel resizes for a beat.
+                // Same footprint as MenuItemIcon (26pt chip), or the row height dips and the panel resizes.
                 ProgressView()
                     .scaleEffect(0.7)
                     .frame(width: 26, height: 26)
@@ -142,6 +148,8 @@ struct PresetRow: View {
                 .font(.body)
                 .fontWeight(isCurrentMatch ? .semibold : .regular)
                 .lineLimit(1)
+                // The name, not the row: the options menu stays its own element.
+                .rowButton(apply)
 
             Spacer()
 
@@ -152,7 +160,6 @@ struct PresetRow: View {
                     .foregroundColor(.secondaryReadable)
             }
 
-            // Slot stays reserved so glyphs don't shift when this comes and goes.
             Image(systemName: "checkmark")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundColor(.accentColor)
@@ -160,7 +167,6 @@ struct PresetRow: View {
                 .accessibilityHidden(!isCurrentMatch)
                 .accessibilityLabel("Currently active")
 
-            // Revealed on hover; same actions as the right-click menu below.
             Menu {
                 rowActions
             } label: {
@@ -181,15 +187,19 @@ struct PresetRow: View {
         .menuRowHover(isHovered)
         .contentShape(Rectangle())
         .onTapGesture {
-            // The checkmarked row applies again too: a change made outside Crisp
-            // leaves the checkmark on (#212).
-            guard PanelOpenGuard.allowsActivation, !PresetService.shared.isApplying else { return }
-            Task { await PresetService.shared.applyPreset(preset) }
+            guard PanelOpenGuard.allowsActivation else { return }
+            apply()
         }
         .onHover { isHovered = $0 }
         .help(resolutionSummary ?? "")
         .contextMenu { rowActions }
         .disabled(PresetService.shared.isApplying)
+    }
+
+    /// The checkmarked row applies again too: a change made outside Crisp leaves the checkmark on (#212).
+    private func apply() {
+        guard !PresetService.shared.isApplying else { return }
+        Task { await PresetService.shared.applyPreset(preset) }
     }
 
     @ViewBuilder

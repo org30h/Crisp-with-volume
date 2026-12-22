@@ -1,45 +1,32 @@
 import Foundation
 import IOKit.pwr_mgt
 
-// ponytail: session-only + prevent-display-sleep only. Persist across launches or add a
-// system-only ("let the screen dim") mode if asked; both are a few lines here.
-/// Holds an IOKit power assertion that keeps the display (and, implicitly, the system)
-/// awake while active. Session-only; the assertion releases automatically on exit, so
-/// quitting Crisp can never strand the Mac awake.
+// ponytail: session-only. Persist across launches if asked; a few lines here.
+/// Holds an IOKit power assertion that keeps the display (and so the system) awake, or only the system with
+/// Keep Displays On off (#344). Session-only; the assertion releases on exit, so quitting can never strand
+/// the Mac awake.
 @MainActor
 final class KeepAwakeService: ObservableObject {
     static let shared = KeepAwakeService()
     private init() {}
 
     @Published private(set) var isActive = false
-    /// The chosen limit while active; the switch alone gives `untilTurnedOff`.
     @Published private(set) var duration = KeepAwakeDuration.untilTurnedOff
-    /// When a time limit ends; nil with no limit.
     @Published private(set) var until: Date?
     private var assertionID: IOPMAssertionID = 0
     private var expiry: Timer?
 
-    /// True when a configuration profile sets `crisp.disableKeepAwake` = true; managed
-    /// values outrank the user's own, so a `defaults write` cannot switch it back on.
-    /// The Tools row is hidden rather than greyed out. (issue #70)
+    /// True when a configuration profile sets `crisp.disableKeepAwake`; managed values outrank the user's
+    /// own. The Tools row is hidden, not greyed (#70).
     static var isDisabledByPolicy: Bool {
         UserDefaults.standard.bool(forKey: "crisp.disableKeepAwake")
     }
 
-    /// Prevent display idle sleep (which also blocks system idle sleep) while `on`.
     func setActive(_ on: Bool) {
         guard on != isActive else { return }
         clearLimit()
         if on {
-            guard !Self.isDisabledByPolicy else { return }
-            var id: IOPMAssertionID = 0
-            let result = IOPMAssertionCreateWithName(
-                kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-                IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                "Crisp Keep Awake" as CFString,
-                &id)
-            guard result == kIOReturnSuccess else { return }
-            assertionID = id
+            guard !Self.isDisabledByPolicy, createAssertion() else { return }
             isActive = true
         } else {
             if assertionID != 0 {
@@ -50,8 +37,8 @@ final class KeepAwakeService: ObservableObject {
         }
     }
 
-    /// Turns Keep Awake on if needed, with `duration` as its limit. One timer at the end
-    /// time, no ticking: the row shows the end time, not a countdown.
+    /// Turns Keep Awake on if needed with `duration` as the limit. One timer at the end time, no ticking:
+    /// the row shows the end time.
     func start(_ duration: KeepAwakeDuration) {
         setActive(true)
         guard isActive else { return }
@@ -66,6 +53,27 @@ final class KeepAwakeService: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         expiry = timer
+    }
+
+    /// Swaps the held assertion, the new one first so the Mac is never without one; the time limit stays.
+    func displaysOnChanged() {
+        guard isActive else { return }
+        let old = assertionID
+        if createAssertion() { IOPMAssertionRelease(old) }
+    }
+
+    private func createAssertion() -> Bool {
+        let type = SettingsService.shared.keepAwakeDisplaysOn
+            ? kIOPMAssertionTypePreventUserIdleDisplaySleep : kIOPMAssertionTypePreventUserIdleSystemSleep
+        var id: IOPMAssertionID = 0
+        let result = IOPMAssertionCreateWithName(
+            type as CFString,
+            IOPMAssertionLevel(kIOPMAssertionLevelOn),
+            "Crisp Keep Awake" as CFString,
+            &id)
+        guard result == kIOReturnSuccess else { return false }
+        assertionID = id
+        return true
     }
 
     private func clearLimit() {

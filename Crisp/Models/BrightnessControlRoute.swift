@@ -1,31 +1,37 @@
 import Foundation
 
-/// How an external monitor's brightness is done, as the Brightness Control row shows it:
-/// Hardware is the backlight over DDC, Software is the gamma table.
+/// How an external's brightness is done, as the Brightness Control row shows it: Hardware is
+/// the backlight over DDC, Software is the gamma table.
 enum BrightnessControlRoute: Equatable {
     case hardware, software
 
     struct Row: Equatable {
-        /// False for a monitor with no DDC to reach: it has no choice to offer.
         let visible: Bool
         let shown: BrightnessControlRoute
-        /// False in HDR, where the monitor discards brightness writes.
         let hardwareSelectable: Bool
-        /// Software shows because three writes failed, not because the user chose it:
-        /// it ends at the next reconnect unless a click saves it.
+        /// Software shows because three writes failed, not by choice: it ends at the next reconnect
+        /// unless a click saves it.
         let fallback: Bool
+        /// A fallback on a monitor that took a write since it came online: it had hardware control
+        /// and lost it. The panel says so under the slider. Not for a monitor that never answered.
+        var lostHardware = false
     }
 
-    /// `choseSoftware` is the user's saved choice. `ddcAvailable` is nil before the first
-    /// write settles it and false once three writes in a row failed. `ddcReachable` says
-    /// the monitor has a DDC channel, or a write succeeded since it came online: it tells a
-    /// monitor that lost DDC (shown, as Software) from one that never had it (hidden).
-    static func row(choseSoftware: Bool, hdr: Bool, ddcAvailable: Bool?, ddcReachable: Bool) -> Row {
-        Row(
+    /// `choseSoftware`: the saved choice. `ddcAvailable`: nil before the first write settles it,
+    /// false once three writes in a row failed. `ddcReachable`: a DDC channel exists or a write
+    /// succeeded since coming online; it tells a monitor that lost DDC (shown, as Software) from
+    /// one that never had it (hidden). `ddcOff`: the Hardware Control switch is off (#346), so
+    /// software is the only route and the row hides. `ddcAnswered`: a write succeeded since coming online.
+    static func row(choseSoftware: Bool, ddcOff: Bool = false, hdr: Bool, ddcAvailable: Bool?,
+                    ddcReachable: Bool, ddcAnswered: Bool = false) -> Row {
+        if ddcOff { return Row(visible: false, shown: .software, hardwareSelectable: false, fallback: false) }
+        let fallback = !choseSoftware && !hdr && ddcAvailable == false
+        return Row(
             visible: choseSoftware || ddcAvailable == true || ddcReachable,
             shown: choseSoftware || hdr || ddcAvailable == false ? .software : .hardware,
             hardwareSelectable: !hdr,
-            fallback: !choseSoftware && !hdr && ddcAvailable == false
+            fallback: fallback,
+            lostHardware: fallback && ddcAnswered
         )
     }
 }

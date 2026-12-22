@@ -27,7 +27,6 @@ extension OSDBannerService {
     }
     static let glassRimStart = 0.0
     static let glassHighlight = (open: 0.4, closed: 0.0)
-    static let glassSettleInDuration: TimeInterval = 0.7
     static let glassSettleInCurve = CAMediaTimingFunction(controlPoints: 0.25, 0.2, 0.45, 1)
     static let glassBlurInCurve = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.5, 1)
     static let glassOutDuration: TimeInterval = 0.5
@@ -53,8 +52,7 @@ extension OSDBannerService {
         "inputFaceColorMatrixBlack": 0.073,
         "inputFaceColorMatrixSaturation": 1.4
     ]
-    /// Open and closed are the same: the lens is full from the first frame,
-    /// and closed is only where the exit ends.
+    /// Open and closed are the same: the lens is full from the first frame.
     static let glassBlur = (open: 0.95, closed: 0.95)
     static let glassBend = (open: -75.0, closed: 0.0)
     static var glassBendInDuration: TimeInterval { glassRefractionHeightDuration }

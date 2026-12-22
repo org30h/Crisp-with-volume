@@ -2,18 +2,10 @@ import SwiftUI
 import AppKit
 import Combine
 
-// Resolution and refresh-rate selection as native checkmarked lists, each a
-// top-level expandable row like the System Settings display menu: resolution
-// is one click away, and refresh rate is its own section, shown only when the
-// current resolution offers more than one.
-//
-// Split into canvas blocks (docs/panel-resize.md). DisplayModeController holds
-// the shared mutable state (pending switches, slider position, smooth-scaling
-// flags) so the sibling blocks stay in sync.
+// Resolution and refresh-rate checkmark lists, each a top-level expandable row.
+// Split into canvas blocks (docs/panel-resize.md); DisplayModeController holds the state they share.
 
-/// Per-display mode-switching state and data, shared by the resolution /
-/// refresh-rate blocks of one display section. Created per display when the
-/// block list is (re)built; the block hosts retain it.
+/// Per-display mode-switching state shared by the blocks of one display section.
 @MainActor
 final class DisplayModeController: ObservableObject {
     let display: DisplayInfo
@@ -21,14 +13,17 @@ final class DisplayModeController: ObservableObject {
     @Published var pendingResolutionID: String?
     @Published var pendingRefreshID: Int32?
     @Published var errorMessage: String?
-    /// Set when a smooth-scaling toggle's soft-reconnect couldn't happen, so the write landed
-    /// but needs a real reconnect to be read. Unlike errorMessage this does not auto-clear.
+    /// Set when a smooth-scaling soft-reconnect couldn't happen; does not auto-clear.
     @Published var reconnectHint: String?
     @Published var sliderIndex: Double = 0
     @Published var smoothBusy: Bool = false
     @Published var smoothOn: Bool = false
     @Published var smoothWouldPrompt: Bool = true
-    private var isSwitching: Bool = false
+    /// Per display, not per controller: the panel and Advanced Settings each have a controller for it.
+    private static var switching: Set<CGDirectDisplayID> = []
+    /// The newest list pick made while a switch runs: it is applied when that switch ends, so the last click
+    /// wins. One per display; `cancel` takes the spinner off a pick that a newer one replaced.
+    private static var queued: [CGDirectDisplayID: (run: () -> Void, cancel: () -> Void)] = [:]
     private var cachedGroups: [ResolutionGroup]?
     private var cachedSliderModes: [DisplayMode]?
     /// Panel's adaptive-sync floor (48 on a 48-180Hz panel), for the Variable row label.
@@ -39,9 +34,8 @@ final class DisplayModeController: ObservableObject {
     init(display: DisplayInfo, displayManager: DisplayManager) {
         self.display = display
         self.displayManager = displayManager
-        // Relay only mode/availableModes changes rather than the whole DisplayInfo, or
-        // brightness click-glide re-renders every block. dropFirst(2) skips the initial
-        // replay both @Published publishers emit on subscribe.
+        // Relay only mode/availableModes changes, or brightness click-glide re-renders every block.
+        // dropFirst(2) skips the initial replay both publishers emit on subscribe.
         // Measured: see docs/ui-notes.md (DisplayModeController: mode relay)
         displayRelay = display.$currentDisplayMode.map { _ in }
             .merge(with: display.$availableModes.map { _ in })
@@ -55,8 +49,7 @@ final class DisplayModeController: ObservableObject {
 
     var currentMode: DisplayMode? { display.currentDisplayMode }
 
-    /// Group modes by (resolution + HiDPI), sorted by resolution descending.
-    /// Cached; several block views read this per render. The relay above invalidates it.
+    /// Cached; the relay above invalidates it.
     var resolutionGroups: [ResolutionGroup] {
         if let cachedGroups { return cachedGroups }
         let computed = computeResolutionGroups()
@@ -80,22 +73,18 @@ final class DisplayModeController: ObservableObject {
             grouped[key, default: []].append(mode)
         }
 
-        // "(low resolution)" tags a non-HiDPI mode only when a same-size HiDPI mode also
-        // exists. "(Default)" tags the native mode, external displays only: the built-in's
-        // native mode is a 1x physical size macOS does not treat as the default.
+        // "(low resolution)" only when a same-size HiDPI mode exists; "(Default)" only on externals (the
+        // built-in's native 1x mode is not macOS's default).
         let hiDPISizes = Set(base.filter { $0.isHiDPI }.map { "\($0.width)x\($0.height)" })
-        // Stock HiDPI sizes carry a non-HiDPI twin; the injected smooth-scaling ladder does
-        // not, so a twinless HiDPI size is one of the injected in-between steps.
+        // A HiDPI size with no non-HiDPI twin is an injected smooth-scaling step.
         let lodpiSizes = Set(base.filter { !$0.isHiDPI }.map { "\($0.width)x\($0.height)" })
 
         let mapped = grouped.map { (_, modes) -> ResolutionGroup in
             let sorted = modes.sorted {
                 if $0.refreshRate != $1.refreshRate { return $0.refreshRate > $1.refreshRate }
-                // Variable above its same-rate fixed twin, matching System Settings.
                 return $0.isVariableRefresh && !$1.isVariableRefresh
             }
-            // One Variable row per size, like System Settings: only the top VRR twin is
-            // a meaningful choice, the rest would render as duplicate Hz rows.
+            // One Variable row per size: only the top VRR twin is a real choice.
             let maxVariableRate = sorted.lazy.filter { $0.isVariableRefresh }.map { $0.refreshRate }.max()
             let visible = sorted.filter {
                 !$0.isVariableRefresh || $0.refreshRate == maxVariableRate
@@ -118,39 +107,37 @@ final class DisplayModeController: ObservableObject {
         let denseLadderActive = mapped.filter {
             $0.isHiDPI && !lodpiSizes.contains("\($0.width)x\($0.height)")
         }.count > 8
-        // Native-aspect 1x sizes beyond the widest HiDPI size are the only route to the
-        // in-between sizes past the ladder's cap; sizes under it are clutter.
+        // Native-aspect 1x sizes past the widest HiDPI size are the only route to in-between sizes past the
+        // ladder cap.
         let maxEligibleHiDPIWidth = base.lazy.filter { $0.isHiDPI }.map(\.width).max() ?? 0
 
         return mapped.filter { group in
-            // Built-in: keep only the panel's native aspect (CGDisplayCopyAllDisplayModes
-            // also returns letterboxed 16:10 "non-notch" modes System Settings doesn't
-            // offer); always keep the active mode.
+            // Built-in: only the native aspect (CG also returns letterboxed 16:10 modes System Settings
+            // hides); keep the active mode.
             // ponytail: 2% tolerance cleanly splits 1.60 (16:10) from ~1.54 (notched).
             if display.isBuiltin {
-                let nativeAR = Double(nativeW) / Double(nativeH)
+                let nativeAR = display.nativeAspect
                 let ar = Double(group.width) / Double(group.height)
                 return abs(ar - nativeAR) / nativeAR < 0.02
                     || group.modes.contains { $0.id == currentMode?.id }
             }
-            // External, dense ladder live: keep only sizes with a low-res twin in the list;
-            // the injected in-between steps stay off the list but remain on the slider.
+            // External with the dense ladder: only sizes with a low-res twin; injected steps stay on the
+            // slider only.
             if denseLadderActive, group.isHiDPI, !group.isDefault,
                !lodpiSizes.contains("\(group.width)x\(group.height)"),
                !group.modes.contains(where: { $0.id == currentMode?.id }) {
                 return false
             }
-            // External: drop standalone 1x oddballs and off-aspect compat sizes that
-            // clutter the list. Keep native, the HiDPI ladder, low-res twins, and current.
+            // External: drop standalone 1x oddballs and off-aspect compat sizes; keep native, HiDPI ladder,
+            // twins, current.
             if group.isHiDPI || group.isDefault || group.isLowResolution { return true }
-            // Non-retina scaled sizes past the HiDPI ladder's cap (#65): WindowServer
-            // refuses scaled backings above a per-display limit, so these exist only as 1x
-            // modes and are what System Settings offers there.
+            // 1x scaled sizes past the HiDPI ladder cap (#65): WindowServer refuses scaled backings above a
+            // per-display limit.
             // Measured: see docs/ui-notes.md (DisplayModeListView: beyond-cap resolutions)
             if group.width > maxEligibleHiDPIWidth,
                DisplayModeGeometry.matchesNativeAspect(
                    width: group.width, height: group.height,
-                   nativeAspect: Double(nativeW) / Double(nativeH)) {
+                   nativeAspect: display.nativeAspect) {
                 return true
             }
             return group.modes.contains { $0.id == currentMode?.id }
@@ -167,14 +154,11 @@ final class DisplayModeController: ObservableObject {
         resolutionGroups.first { $0.modes.contains { $0.id == currentMode?.id } }
     }
 
-    /// Refresh-rate label, matching System Settings: the built-in's 120Hz variable-refresh
-    /// mode reads "ProMotion" rather than a fixed number, an external VRR twin reads
-    /// "Variable (up to NHz)", and everything else is its Hz string.
+    /// Matches System Settings: "ProMotion" on the built-in, "Variable (up to NHz)" for an external VRR twin.
     func refreshLabel(_ mode: DisplayMode) -> String {
         if display.isBuiltin && Int(mode.refreshRate.rounded()) >= 120 { return "ProMotion" }
         if mode.isVariableRefresh {
-            // Full range like System Settings ("Variable (48-180Hz)") when the registry
-            // exposes the adaptive-sync floor; "up to" wording otherwise.
+            // Full range when the registry exposes the adaptive-sync floor.
             if let minRate = vrrMinimumRate {
                 return String(format: NSLocalizedString("Variable (%@-%@)", comment: "External VRR refresh-rate row, full range"),
                               String(minRate), mode.refreshRateString)
@@ -187,42 +171,71 @@ final class DisplayModeController: ObservableObject {
 
     // MARK: - Actions
 
+    /// True while a mode switch runs on this display; a row with the checkmark can then be picked again.
+    var isSwitching: Bool { Self.switching.contains(display.displayID) }
+
     func selectResolution(_ group: ResolutionGroup) {
-        guard group.id != currentGroup?.id, pendingResolutionID == nil else { return }
-        // Keep the current refresh rate when the new resolution offers it. Tolerant match:
-        // CG reports fractional rates (59.94) where the CGS-surfaced modes carry whole Hz.
+        let clear = { if self.pendingResolutionID == group.id { self.pendingResolutionID = nil } }
+        if isSwitching {
+            // The list is read again when the pick runs: the running switch can change it.
+            queue(run: {
+                if let fresh = self.resolutionGroups.first(where: { $0.id == group.id }) {
+                    self.selectResolution(fresh)
+                } else {
+                    clear()
+                }
+            }, cancel: clear)
+            pendingResolutionID = group.id
+            return
+        }
+        guard group.id != currentGroup?.id else { clear(); return }
+        // Keep the current refresh rate when offered; CG reports 59.94 where CGS modes carry whole Hz.
         let target = currentMode.flatMap { cur in
             group.modes.first { ResolutionService.refreshMatches($0.refreshRate, cur.refreshRate) }
         } ?? group.bestMode
         pendingResolutionID = group.id
-        switchTo(target) { self.pendingResolutionID = nil }
+        switchTo(target, done: clear)
     }
 
     func selectRefresh(_ mode: DisplayMode) {
-        guard mode.id != currentMode?.id, pendingRefreshID == nil else { return }
+        let clear = { if self.pendingRefreshID == mode.id { self.pendingRefreshID = nil } }
+        if isSwitching {
+            // The same rate at the size the running switch ends on, which can be another size.
+            queue(run: {
+                clear()
+                let fresh = self.currentGroup?.modes.first {
+                    $0.isVariableRefresh == mode.isVariableRefresh
+                        && ResolutionService.refreshMatches($0.refreshRate, mode.refreshRate)
+                }
+                if let fresh { self.selectRefresh(fresh) }
+            }, cancel: clear)
+            pendingRefreshID = mode.id
+            return
+        }
+        guard mode.id != currentMode?.id else { clear(); return }
         pendingRefreshID = mode.id
-        switchTo(mode) { self.pendingRefreshID = nil }
+        switchTo(mode, done: clear)
     }
 
-    private func switchTo(_ mode: DisplayMode, done: @escaping () -> Void) {
-        // Serialize across all three entry points (resolution row, refresh row, slider):
-        // the per-row pending flags only guard their own path, and two concurrent
-        // display-config transactions on one display race in WindowServer.
-        guard !isSwitching else { done(); return }
-        isSwitching = true
+    private func queue(run: @escaping () -> Void, cancel: @escaping () -> Void) {
+        Self.queued.updateValue((run, cancel), forKey: display.displayID)?.cancel()
+    }
+
+    func switchTo(_ mode: DisplayMode, done: @escaping () -> Void) {
+        // Serialize resolution row, refresh row and slider: concurrent display-config transactions race in
+        // WindowServer.
         let displayID = display.displayID
+        guard Self.switching.insert(displayID).inserted else { done(); return }
         Task { @MainActor in
             var success: Bool
             if mode.id < 0 {
-                // Synthetic beyond-cap stop (#65, negative id): no CG mode exists
-                // on the physical display; MirroredModeService renders the size on
-                // a hidden virtual display the panel hardware-mirrors.
+                // Synthetic beyond-cap stop (#65, negative id): MirroredModeService renders it on a hidden
+                // virtual display.
                 success = await MirroredModeService.shared.apply(
                     display: display, width: mode.width, height: mode.height)
             } else {
-                // Leaving a mirrored stop: unmirror first, or the mode change redirects to
-                // the virtual source. A failed unmirror leaves the mirror up, so report
-                // failure instead of pushing a mode change at a display still mirrored.
+                // Leaving a mirrored stop: unmirror first or the mode change hits the virtual source; fail if
+                // the unmirror fails.
                 var unmirrored = true
                 if MirroredModeService.shared.isActive(for: displayID) {
                     unmirrored = await MirroredModeService.shared.restore(display: display)
@@ -239,28 +252,25 @@ final class DisplayModeController: ObservableObject {
                 }
             }
             if success {
-                // Optimistic: the reconfiguration callback re-reads the authoritative mode
-                // moments later; this only moves the checkmark instantly.
+                // Optimistic: only moves the checkmark; the reconfiguration callback re-reads the real mode.
                 display.currentDisplayMode = mode
                 errorMessage = nil
             } else {
                 withAnimation {
                     errorMessage = String(localized: "Unable to switch to \(mode.resolutionString), please try again")
                 }
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
-                    withAnimation { self.errorMessage = nil }
+                clearErrorLater { [shown = self.errorMessage] in
+                    if self.errorMessage == shown { withAnimation { self.errorMessage = nil } }
                 }
             }
             done()
-            isSwitching = false
+            Self.switching.remove(displayID)
+            Self.queued.removeValue(forKey: displayID)?.run()
         }
     }
 
     // MARK: - Smooth scaling
 
-    /// The ladder the Resolution slider steps through: builtinLooksLikeModes on the
-    /// built-in, smoothModes on externals. Cached; the relay invalidates it.
     var sliderModes: [DisplayMode] {
         if let cachedSliderModes { return cachedSliderModes }
         let computed = display.isBuiltin ? builtinLooksLikeModes : smoothModes
@@ -268,11 +278,9 @@ final class DisplayModeController: ObservableObject {
         return computed
     }
 
-    /// Built-in "looks like" stops: native-aspect HiDPI modes, one per size, ascending
-    /// (left = Larger Text). Same 2% aspect test as resolutionGroups.
+    /// Native-aspect HiDPI stops, one per size, ascending (same 2% aspect test as resolutionGroups).
     private var builtinLooksLikeModes: [DisplayMode] {
-        let (nativeW, nativeH) = display.nativeResolution
-        let nativeAR = Double(nativeW) / Double(nativeH)
+        let nativeAR = display.nativeAspect
         var seen = Set<String>()
         return display.availableModes
             .filter { $0.isHiDPI && abs(Double($0.width) / Double($0.height) - nativeAR) / nativeAR < 0.02 }
@@ -281,16 +289,12 @@ final class DisplayModeController: ObservableObject {
             .sorted { $0.width < $1.width }
     }
 
-    /// The "looks like" ladder for the slider: every HiDPI logical size, plus native
-    /// (non-HiDPI) as the top "More Space" stop, since the HiDPI ladder can't reach it.
-    /// One representative per logical size, ascending: left = Larger Text, right = More Space.
+    /// HiDPI logical sizes plus native non-HiDPI as the top "More Space" stop, ascending.
     private var smoothModes: [DisplayMode] {
         let (nativeW, nativeH) = display.nativeResolution
-        // Floor at 50% of native (the 2x Retina point), matching the injected ladder and
-        // BetterDisplay, so small accessibility HiDPI modes don't drag the left stop down.
+        // Floor at 50% of native (the 2x Retina point), like the injected ladder and BetterDisplay.
         let minWidth = nativeW / 2
-        // Prefer the crisp non-HiDPI native over its softer same-size HiDPI twin for the
-        // "More Space" end.
+        // Prefer the crisp non-HiDPI native over its softer HiDPI twin.
         let hasNativeDefault = display.availableModes.contains { !$0.isHiDPI && $0.width == nativeW && $0.height == nativeH }
         var seen = Set<String>()
         var ladder = display.availableModes
@@ -298,7 +302,6 @@ final class DisplayModeController: ObservableObject {
                 guard DisplayModeGeometry.hasSameOrientation(
                     width: $0.width, height: $0.height, as: nativeW, nativeH
                 ) else { return false }
-                // Native aspect only (2% tolerance, as builtinLooksLikeModes).
                 let nativeAR = Double(nativeW) / Double(nativeH)
                 guard abs(Double($0.width) / Double($0.height) - nativeAR) / nativeAR < 0.02
                 else { return false }
@@ -310,24 +313,19 @@ final class DisplayModeController: ObservableObject {
                 return $0.refreshRate > $1.refreshRate
             }
             .filter { seen.insert("\($0.width)x\($0.height)").inserted }
-        // Beyond-cap synthetic stops (#65): mint slider stops with NEGATIVE ids for sizes
-        // WindowServer's per-display cap has no real HiDPI mode for; switchTo routes those
-        // to MirroredModeService instead of the CG apply path.
+        // Beyond-cap synthetic stops (#65): negative ids for sizes with no real HiDPI mode; switchTo routes
+        // them to MirroredModeService.
         // Measured: see docs/ui-notes.md (DisplayModeListView: beyond-cap synthetic stops)
         if smoothModesPresent {
             ladder += MirroredModeService.beyondCapStops(for: display)
-                .map { DisplayMode(id: -Int32($0.width), width: $0.width, height: $0.height,
-                                   pixelWidth: $0.width * 2, pixelHeight: $0.height * 2,
-                                   refreshRate: 0, isHiDPI: true, isNative: false) }
+                .map { MirroredModeService.stopMode(width: $0.width, height: $0.height) }
         }
         return ladder.sorted { $0.width == $1.width ? $0.height < $1.height : $0.width < $1.width }
     }
 
-    /// Subtitle for the row while off: what smooth scaling does, plus the admin/flash
-    /// heads-up if enabling would prompt. On, the switch says it all.
+    /// Subtitle while off: what smooth scaling does, plus the admin/flash heads-up.
     var smoothSubtitle: String? {
-        // Ground truth, not the optimistic switch value, so the row height and icon
-        // don't jump mid-prompt.
+        // Ground truth, not the optimistic switch, so the row height doesn't jump mid-prompt.
         guard !smoothModesPresent else { return nil }
         guard HiDPIService.smoothScalingSupported else {
             return String(localized: "Not available on this Mac. Its chip can't draw scaled sizes larger than the display")
@@ -338,8 +336,7 @@ final class DisplayModeController: ObservableObject {
             : String(localized: "Adds finer in-between steps for how large everything looks")
     }
 
-    /// Whether the dense smooth-scaling ladder is actually enumerated: the real "is it on"
-    /// signal, independent of any stored flag. When true the enable row is hidden.
+    /// Whether the dense ladder is enumerated: the real "on" signal, independent of any stored flag.
     /// Measured: see docs/ui-notes.md (DisplayModeListView: smoothModesPresent threshold)
     var smoothModesPresent: Bool {
         let (w, h) = display.panelNativeResolution
@@ -357,18 +354,16 @@ final class DisplayModeController: ObservableObject {
         return hits >= 8
     }
 
-    /// Whether enabling smooth scaling would show the admin prompt (override not yet
-    /// dense). Computed off the render path (on appear + after enable) to avoid a disk
-    /// read on every redraw.
+    /// Whether enabling would show the admin prompt; computed off the render path to avoid a disk read per
+    /// redraw.
     func refreshSmoothWouldPrompt() {
         let (w, h) = display.panelNativeResolution
         smoothWouldPrompt = HiDPIService.shared.smoothScalingWouldPrompt(
             vendor: display.vendorNumber, product: display.modelNumber, nativeWidth: w, nativeHeight: h)
     }
 
-    /// The stop the slider flags as "Default", i.e. macOS's recommended scaling: the 2×
-    /// Retina point (native width / 2) on the high-PPI built-in, native pixel-for-pixel on
-    /// an external. Returns nil when that stop isn't on the ladder.
+    /// The "Default" stop: the 2x Retina point on the built-in, native on an external; nil if not on the
+    /// ladder.
     func defaultSliderIndex(_ modes: [DisplayMode]) -> Int? {
         let nativeW = display.nativeResolution.width
         let targetW = display.isBuiltin ? nativeW / 2 : nativeW
@@ -386,8 +381,7 @@ final class DisplayModeController: ObservableObject {
         let i = Int(sliderIndex.rounded())
         guard modes.indices.contains(i) else { return "" }
         let m = modes[i]
-        // Effective magnification vs native: how much larger everything looks. Native = 100%;
-        // the 2x Retina point (half native, e.g. 1280×720 on a 2560×1440 panel) = 200%.
+        // Magnification vs native; the 2x Retina point (half native) is 200%.
         let (nativeW, _) = display.nativeResolution
         guard nativeW > 0, m.width > 0 else { return "\(m.width) × \(m.height)" }
         let pct = Int((Double(nativeW) / Double(m.width) * 100).rounded())
@@ -398,13 +392,11 @@ final class DisplayModeController: ObservableObject {
         let i = Int(sliderIndex.rounded())
         guard modes.indices.contains(i) else { return }
         let target = modes[i]
-        // Already rendering this synthetic size? Nothing to do. The id guard
-        // below can't catch it: while mirrored, currentMode carries the virtual
-        // display's real (positive) mode id, never the synthetic negative one.
+        // Already rendering this synthetic size? The id guard below misses it: while mirrored, currentMode
+        // carries the virtual display's positive id.
         if target.id < 0, let cur = currentMode,
            cur.width == target.width, cur.height == target.height { return }
-        // Keep the current refresh rate and scaling kind when offered (tolerant Hz match,
-        // see selectResolution above).
+        // Keep refresh rate and scaling kind when offered (tolerant Hz match, see selectResolution).
         let mode = currentMode.flatMap { cur in
             display.availableModes.first {
                 $0.isHiDPI == target.isHiDPI && $0.width == target.width && $0.height == target.height &&
@@ -415,10 +407,8 @@ final class DisplayModeController: ObservableObject {
         switchTo(mode) { }
     }
 
-    /// Flips the dense HiDPI ladder on or off: writes or removes the override, then
-    /// soft-reconnects so macOS re-enumerates in software. Optimistic: the knob moves now,
-    /// a settle re-read adopts whatever actually enumerated. If the soft-reconnect can't
-    /// complete, the write still landed; reconnectHint says how to make it take effect (#58).
+    /// Flips the dense HiDPI ladder: writes or removes the override, then soft-reconnects. Optimistic; if the
+    /// reconnect fails the write still landed (reconnectHint, #58).
     func userToggleSmooth(_ on: Bool) {
         guard !smoothBusy, PanelOpenGuard.allowsActivation else { return }
         smoothOn = on   // optimistic; the re-enumeration below confirms it
@@ -426,8 +416,8 @@ final class DisplayModeController: ObservableObject {
         reconnectHint = nil   // fresh attempt: any hint from a previous one is now moot
         // Panel-space dims: the override plist is rotation-blind (see panelNativeResolution).
         let (nativeW, nativeH) = display.panelNativeResolution
-        // Capture now, before the soft-reconnect below destroys this view; the Task uses
-        // it to ask the rebuilt menu to re-expand the same display afterward.
+        // Capture before the soft-reconnect destroys this view; the Task asks the rebuilt menu to re-expand
+        // it.
         let targetUUID = display.displayUUID
         Task { @MainActor in
             let err: String?
@@ -442,16 +432,14 @@ final class DisplayModeController: ObservableObject {
             if let err {
                 withAnimation { errorMessage = err }
                 smoothOn = smoothModesPresent   // failed: snap back to reality
-                Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
-                    withAnimation { self.errorMessage = nil }
+                clearErrorLater { [shown = self.errorMessage] in
+                    if self.errorMessage == shown { withAnimation { self.errorMessage = nil } }
                 }
             } else {
                 // Before the soft-reconnect, whose arrival would put a saved mirror size back.
                 if !on { MirroredModeService.shared.forgetSaved(for: display) }
-                // The soft-reconnect blanks the display, which resigns the panel's key and
-                // would auto-close it, collapsing every expanded row. Suppress that so the
-                // panel stays on this display's Resolution section.
+                // The blank display resigns the panel's key and would auto-close it; suppress that so
+                // Resolution stays open.
                 PanelOpenGuard.suppressAutoDismiss = true
                 defer { PanelOpenGuard.suppressAutoDismiss = false }
                 let reconnected = await PhysicalDisplayToggleService.shared.softReconnect(display)
@@ -460,10 +448,8 @@ final class DisplayModeController: ObservableObject {
                 smoothOn = smoothModesPresent
                 refreshSmoothWouldPrompt()
                 if !reconnected && smoothOn != on {
-                    // The blink was refused or never landed; the write is on disk but needs
-                    // a real reconnect to be read. Checking ground truth (not just the
-                    // `reconnected` flag) matters: a retry-exhausted sweep can still complete
-                    // the blink and re-enumerate, which must not show this hint.
+                    // Blink refused or never landed: the write is on disk but needs a real reconnect. Check
+                    // ground truth, not `reconnected`: a retry-exhausted sweep can still complete the blink.
                     withAnimation {
                         reconnectHint = String(
                             localized: "Saved. Unplug and replug the monitor cable, or restart your Mac, to apply.")
@@ -473,11 +459,10 @@ final class DisplayModeController: ObservableObject {
                 if let panel = NSApp.windows.first(where: { $0 is MenuPanel }), panel.isVisible {
                     panel.makeKey()
                 }
-                // The reconnect rebuilt this display's row; ask the menu to re-expand it and
-                // reopen Resolution so the user lands back where they were.
+                // The reconnect rebuilt this row; ask the menu to re-expand it and reopen Resolution.
                 displayManager.pendingResolutionExpandUUID = targetUUID
-                // Key theft can continue briefly after the suppression window above releases;
-                // ignore bare resigns for a grace period. Real outside clicks still dismiss.
+                // Key theft can outlast the suppression window; ignore bare resigns for a grace period.
+                // Outside clicks still dismiss.
                 PanelOpenGuard.resignKeyGraceUntil = Date().addingTimeInterval(5)
             }
             smoothBusy = false
@@ -487,8 +472,6 @@ final class DisplayModeController: ObservableObject {
 
 // MARK: - Blocks
 
-/// Resolution header row: its own block, always visible while the display's
-/// detail is expanded.
 struct ResolutionHeadBlock: View {
     @ObservedObject var controller: DisplayModeController
     private var display: DisplayInfo { controller.display }
@@ -505,10 +488,8 @@ struct ResolutionHeadBlock: View {
     }
 }
 
-/// The Resolution picker: a "looks like" slider (matching System Settings) over
-/// sliderModes, with the full exact-mode list kept behind a "Show all resolutions"
-/// disclosure (its own block, below). Falls back to the plain list when there
-/// are too few slider stops.
+/// "Looks like" slider over sliderModes; the full list sits behind "Show all resolutions". Plain list when
+/// stops are too few.
 struct ResolutionSliderBlock: View {
     @ObservedObject var controller: DisplayModeController
     private var display: DisplayInfo { controller.display }
@@ -533,8 +514,7 @@ struct ResolutionSliderBlock: View {
         }
     }
 
-    /// Right under the slider it changes: on, it adds the in-between sizes the slider steps
-    /// through. External displays only: built-ins already scale via System Settings.
+    /// External displays only: built-ins already scale via System Settings.
     @ViewBuilder
     private var smoothScaling: some View {
         if !display.isBuiltin {
@@ -542,13 +522,11 @@ struct ResolutionSliderBlock: View {
         }
     }
 
-    /// Smooth scaling as an on/off switch, tracking ground truth (are the dense modes
-    /// enumerated) rather than a stored flag.
+    /// Tracks ground truth (dense modes enumerated), not a stored flag.
     private var smoothScalingSection: some View {
         Toggle(isOn: Binding(get: { controller.smoothOn }, set: { controller.userToggleSmooth($0) })) {
             HStack(spacing: 8) {
-                // Icon tracks ground truth so it doesn't recolor while the admin prompt
-                // blocks; the switch itself flips instantly.
+                // Icon tracks ground truth so it doesn't recolor while the admin prompt blocks.
                 MenuItemIcon(systemName: "slider.horizontal.below.rectangle", color: .blue, active: controller.smoothModesPresent)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
@@ -561,9 +539,8 @@ struct ResolutionSliderBlock: View {
                     }
                 }
                 Spacer()
-                // The slot is always there: a spinner that took width would rewrap the
-                // description just as the admin prompt blocks the main thread, and the
-                // panel could not grow the block until the prompt closed.
+                // Slot always present: a spinner that took width would rewrap the description while the
+                // prompt blocks the main thread.
                 ZStack {
                     if controller.smoothBusy {
                         ProgressView()
@@ -575,6 +552,7 @@ struct ResolutionSliderBlock: View {
         }
         .toggleStyle(.switch)
         .controlSize(.small)
+        .accessibilityElement(children: .combine)
         .disabled(!HiDPIService.smoothScalingSupported)
         .padding(.horizontal, 12)
         .padding(.vertical, 3)
@@ -593,9 +571,10 @@ struct ResolutionSliderBlock: View {
         if modes.count >= 2 {
             let defaultIdx = controller.defaultSliderIndex(modes)
             VStack(alignment: .leading, spacing: 2) {
-                // Not stepped (a step swaps in a bar-style thumb): magnetic stops instead,
-                // landing on the nearest stop on release. The label shows that stop.
-                MagneticSlider(value: $controller.sliderIndex, maxValue: Double(modes.count - 1)) {
+                // Not stepped (a step swaps in a bar-style thumb): magnetic stops, nearest on release.
+                MagneticSlider(value: $controller.sliderIndex, maxValue: Double(modes.count - 1),
+                               label: String(localized: "Resolution"),
+                               valueText: controller.looksLikeLabel(modes)) {
                     controller.applySmooth(modes)
                 }
 
@@ -623,9 +602,8 @@ struct ResolutionSliderBlock: View {
         }
     }
 
-    /// A tick per stop, default stop marked with a filled dot (as BetterDisplay does).
-    /// Ticks drop once the ladder is dense (smooth scaling on) since they'd read as an
-    /// illegible picket fence; the dot and the live "· NNN%" label carry it instead.
+    /// Tick per stop, default marked with a dot (as BetterDisplay does). Ticks drop when the ladder is dense
+    /// (picket fence).
     private func stepMarks(count: Int, defaultIdx: Int?) -> some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
@@ -648,7 +626,6 @@ struct ResolutionSliderBlock: View {
         .frame(height: 8)
     }
 
-    /// X of stop `index` along a slider of the given width, accounting for the thumb inset.
     private func markX(_ index: Int, count: Int, width: Double) -> Double {
         let thumbInset = 8.0
         let frac = count > 1 ? Double(index) / Double(count - 1) : 0
@@ -661,7 +638,6 @@ struct ResolutionSliderBlock: View {
 /// ResolutionSliderBlock instead.
 struct ResolutionFullListBlock: View {
     @ObservedObject var controller: DisplayModeController
-    private var display: DisplayInfo { controller.display }
 
     var body: some View {
         if controller.sliderModes.count >= 2 {
@@ -670,10 +646,8 @@ struct ResolutionFullListBlock: View {
     }
 }
 
-/// The checkmarked resolution list, grouped HiDPI / Non-HiDPI.
 private struct ResolutionListView: View {
     @ObservedObject var controller: DisplayModeController
-    private var display: DisplayInfo { controller.display }
 
     var body: some View {
         let groups = controller.resolutionGroups
@@ -684,8 +658,7 @@ private struct ResolutionListView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
         } else {
-            // HiDPI is a section header, not a per-row tag. Native "(Default)" sits alone
-            // at the top; everything else splits into HiDPI / Non-HiDPI.
+            // HiDPI is a section header, not a per-row tag; native "(Default)" sits alone on top.
             let defaults = groups.filter { $0.isDefault }
             let hiDPI = groups.filter { $0.isHiDPI }
             let lowRes = groups.filter { !$0.isHiDPI && !$0.isDefault }
@@ -696,8 +669,7 @@ private struct ResolutionListView: View {
                     ForEach(hiDPI) { resolutionRow($0, label: $0.resolutionString) }
                 }
                 if !lowRes.isEmpty {
-                    // "Non-HiDPI", not "Low Resolution": also covers the built-in's big
-                    // non-Retina 1x modes, not just an external's soft twins.
+                    // "Non-HiDPI" also covers the built-in's big non-Retina 1x modes.
                     resolutionSectionHeader("Non-HiDPI")
                     ForEach(lowRes) { resolutionRow($0, label: $0.resolutionString) }
                 }
@@ -709,7 +681,8 @@ private struct ResolutionListView: View {
         CheckmarkRow(
             label: label,
             isSelected: group.id == controller.currentGroup?.id,
-            isPending: group.id == controller.pendingResolutionID
+            isPending: group.id == controller.pendingResolutionID,
+            pickableWhenSelected: controller.isSwitching
         ) {
             controller.selectResolution(group)
         }
@@ -730,8 +703,6 @@ private struct ResolutionListView: View {
     }
 }
 
-/// Refresh Rate header row: a sibling section, not nested under resolution.
-/// Only shown when the current resolution actually offers a choice.
 struct RefreshHeadBlock: View {
     @ObservedObject var controller: DisplayModeController
     private var display: DisplayInfo { controller.display }
@@ -750,10 +721,8 @@ struct RefreshHeadBlock: View {
     }
 }
 
-/// The checkmarked refresh-rate list for the current resolution group.
 struct RefreshListBlock: View {
     @ObservedObject var controller: DisplayModeController
-    private var display: DisplayInfo { controller.display }
 
     var body: some View {
         if let group = controller.currentGroup, group.hasMultipleRates {
@@ -762,7 +731,8 @@ struct RefreshListBlock: View {
                     CheckmarkRow(
                         label: controller.refreshLabel(mode),
                         isSelected: mode.id == controller.currentMode?.id,
-                        isPending: mode.id == controller.pendingRefreshID
+                        isPending: mode.id == controller.pendingRefreshID,
+                        pickableWhenSelected: controller.isSwitching
                     ) {
                         controller.selectRefresh(mode)
                     }
@@ -772,16 +742,13 @@ struct RefreshListBlock: View {
     }
 }
 
-/// Trailing rows of the mode section: Hide Notch (built-in), the transient
-/// switch-failure message, the apply-it-yourself reconnect hint, and the section
-/// divider. Smooth scaling sits under the resolution slider (ResolutionSliderBlock).
+/// Trailing rows: Hide Notch, switch-failure message, reconnect hint, divider.
 struct ModeTailBlock: View {
     @ObservedObject var controller: DisplayModeController
-    private var display: DisplayInfo { controller.display }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            NotchView(display: display)
+            NotchView(controller: controller)
 
             if let msg = controller.errorMessage {
                 HStack(spacing: 6) {
@@ -798,8 +765,7 @@ struct ModeTailBlock: View {
                 .transition(.opacity)
             }
 
-            // Informational, not an error (the plist write already succeeded): neutral
-            // styling, and unlike errorMessage it does not auto-clear on a timer.
+            // Informational: neutral styling, and unlike errorMessage it does not auto-clear.
             if let hint = controller.reconnectHint {
                 HStack(spacing: 6) {
                     Image(systemName: "info.circle")
@@ -823,13 +789,13 @@ struct ModeTailBlock: View {
 
 // MARK: - Checkmark row
 
-/// One selectable line in a native display-menu list (resolution, refresh rate,
-/// preset): a leading checkmark column, the label, and a hover highlight. The
-/// checkmark slot becomes a spinner while an async switch is pending.
+/// One selectable list line; the checkmark slot becomes a spinner while a switch is pending.
 struct CheckmarkRow: View {
     let label: String
     let isSelected: Bool
     var isPending: Bool = false
+    /// While a switch away from the selected row runs, a click on it is a pick: go back to it.
+    var pickableWhenSelected = false
     let action: () -> Void
     @State private var isHovered = false
 
@@ -859,22 +825,23 @@ struct CheckmarkRow: View {
         .menuRowHover(isHovered)
         .contentShape(Rectangle())
         .onTapGesture {
-            guard PanelOpenGuard.allowsActivation, !isSelected, !isPending else { return }
+            guard PanelOpenGuard.allowsActivation, !isSelected || pickableWhenSelected, !isPending else { return }
             action()
         }
         .onHover { isHovered = $0 }
+        .rowButton {
+            guard !isSelected || pickableWhenSelected, !isPending else { return }
+            action()
+        }
         .accessibilityLabel(
             isSelected
                 ? "\(NSLocalizedString(label, comment: ""))\(NSLocalizedString(", selected", comment: ""))"
                 : NSLocalizedString(label, comment: "")
         )
-        .accessibilityAddTraits(.isButton)
     }
 }
 
-/// A subordinate disclosure line (indented, chevron, hover) that reveals the full
-/// "Show all resolutions" list beneath the Resolution slider. Lighter than
-/// ExpandableRow (no leading icon chip) so it reads as a child of the slider.
+/// Subordinate disclosure line that reveals the full list under the slider.
 private struct DisclosureSubRow: View {
     let label: LocalizedStringKey
     @Binding var isExpanded: Bool
@@ -902,7 +869,7 @@ private struct DisclosureSubRow: View {
             withAnimation(.panelResize) { isExpanded.toggle() }
         }
         .onHover { isHovered = $0 }
-        .accessibilityAddTraits(.isButton)
+        .rowButton { withAnimation(.panelResize) { isExpanded.toggle() } }
     }
 }
 
@@ -918,8 +885,7 @@ struct ResolutionGroup: Identifiable {
 
     var id: String { "\(width)x\(height)_\(isHiDPI)" }
     var resolutionString: String { "\(width) × \(height)" }
-    /// Native System Settings wording: retina modes clean, the 1x twin "(low
-    /// resolution)", the native mode "(Default)".
+    /// System Settings wording: "(low resolution)" for the 1x twin, "(Default)" for native.
     var menuLabel: String {
         if isDefault { return String(localized: "\(resolutionString) (Default)") }
         if isLowResolution { return String(localized: "\(resolutionString) (low resolution)") }

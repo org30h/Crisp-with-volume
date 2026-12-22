@@ -57,6 +57,7 @@ targets:
     sources:
       - path: Sources/crispctl
       - path: Crisp/Models/CrispControlModel.swift
+      - path: Crisp/Models/CrispControlModes.swift
       - path: Crisp/Models/BrightnessKeySteps.swift
     settings:
       base:
@@ -81,11 +82,14 @@ targets:
       - path: Crisp/Models/HiDPIOverrideCommand.swift
       - path: Crisp/Models/VariableRefreshModes.swift
       - path: Crisp/Models/KeyboardShortcut.swift
+      - path: Crisp/Models/ShortcutSettings.swift
+      - path: Crisp/Models/BuiltinDisplayToggle.swift
       - path: Crisp/Models/CombinedBrightnessMath.swift
       - path: Crisp/Models/DisplayPreset.swift
       - path: Crisp/Models/CrispVirtualDisplayIdentity.swift
       - path: Crisp/Models/GammaAdjustment.swift
       - path: Crisp/Models/CrispControlModel.swift
+      - path: Crisp/Models/CrispControlModes.swift
       - path: Crisp/Models/BrightnessKeySteps.swift
       - path: Crisp/Models/ScreenCount.swift
       - path: Crisp/Models/ReconnectableDisplays.swift
@@ -102,6 +106,7 @@ targets:
       - path: Crisp/Models/KeepAwakeDuration.swift
       - path: Crisp/Models/OSDSegmentedLevel.swift
       - path: Crisp/Models/KeyAccess.swift
+      - path: Crisp/Models/KeyPressAnswer.swift
       - path: Crisp/Models/VolumeLimit.swift
       - path: Crisp/Models/LoudnessLeveler.swift
       - path: Crisp/Models/CombinedVolume.swift

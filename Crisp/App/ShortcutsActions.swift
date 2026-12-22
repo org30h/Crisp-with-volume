@@ -1,8 +1,8 @@
 import AppIntents
 
-// Crisp's actions in the Shortcuts app (#188). Each one sends the request crispctl
-// would, through CrispControlServer.handle, so the checks, the errors and the
-// serialisation of connection changes are crispctl's. Metadata: scripts/appintents.sh.
+// Crisp's actions in Shortcuts (#188). Each sends the request crispctl would, through
+// CrispControlServer.handle, so checks, errors and connection serialisation are crispctl's.
+// Metadata: scripts/appintents.sh.
 
 /// Sends one crispctl request in-process; a refusal becomes the action's error.
 @MainActor
@@ -27,7 +27,7 @@ enum ShortcutsActionError: Error, CustomLocalizedStringResourceConvertible {
 
 // MARK: - Entities
 
-/// A saved preset as the Shortcuts app lists it.
+/// A saved preset as Shortcuts lists it.
 struct PresetEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Crisp Preset"
     static let defaultQuery = PresetQuery()
@@ -52,8 +52,8 @@ struct PresetQuery: EntityQuery {
     }
 }
 
-/// A display as the Shortcuts app lists it, by uuid, which survives an unplug or a
-/// wake. Displays Crisp holds disconnected are listed too, so Reconnect can name them.
+/// A display as Shortcuts lists it, by uuid, which survives an unplug or wake. Displays held
+/// disconnected are listed too, so Reconnect can name them.
 struct DisplayEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Crisp Display"
     static let defaultQuery = DisplayQuery()
@@ -78,8 +78,8 @@ struct DisplayQuery: EntityQuery {
     }
 }
 
-/// The Image Adjustment sliders, named as in the menu. Invert stays in crispctl: a
-/// switch does not fit the action's number.
+/// The Image Adjustment sliders, named as in the menu. Invert stays in crispctl: a switch
+/// doesn't fit the action's number.
 enum ImageSettingEntity: String, AppEnum {
     case contrast, gamma, gain, temperature
     case redGamma = "red-gamma", greenGamma = "green-gamma", blueGamma = "blue-gamma"
@@ -200,6 +200,53 @@ struct SetHDRIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         _ = try await send(.init(command: .setHDR, selector: display.id, enabled: enabled))
+        return .result()
+    }
+}
+
+struct SetVolumeIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Display Volume"
+    // swiftlint:disable:next line_length
+    static let description = IntentDescription("Sets the volume of a monitor's speakers in percent, the same as the Volume slider in the menu.")
+
+    @Parameter(title: "Display")
+    var display: DisplayEntity
+
+    @Parameter(title: "Volume")
+    var volume: Double
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set the volume of \(\.$display) to \(\.$volume) %")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        _ = try await send(.init(command: .setVolume, selector: display.id, value: volume))
+        return .result()
+    }
+}
+
+struct SetResolutionIntent: AppIntent {
+    static let title: LocalizedStringResource = "Set Display Resolution"
+    // swiftlint:disable:next line_length
+    static let description = IntentDescription("Sets a display's resolution, the same as choosing it in the Resolution list in the menu. The refresh rate stays when the size has it, and HiDPI is used when the size has it.")
+
+    @Parameter(title: "Display")
+    var display: DisplayEntity
+
+    @Parameter(title: "Width")
+    var width: Int
+
+    @Parameter(title: "Height")
+    var height: Int
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Set \(\.$display) to \(\.$width) × \(\.$height)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        _ = try await send(.init(command: .setMode, selector: display.id, width: width, height: height))
         return .result()
     }
 }

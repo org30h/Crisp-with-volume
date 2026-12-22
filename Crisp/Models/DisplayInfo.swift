@@ -18,43 +18,34 @@ class DisplayInfo: ObservableObject, Identifiable {
     @Published var brightness: Double {
         didSet { persistBrightnessIfNeeded() }
     }
-    /// Last brightness written to defaults; avoids per-frame churn from a glide.
     private var persistedBrightness: Double?
-    /// 100 normally; above 100 while Extra Brightness (EDR upscaling) is enabled, where
-    /// 100...maxBrightness maps to the EDR overlay boost instead of hardware.
+    /// 100 normally; above 100 while Extra Brightness is on, where 100...maxBrightness maps to the EDR
+    /// overlay boost.
     @Published var maxBrightness: Double = 100.0
-    /// DDC speaker volume 0–100. Meaningful only while volumeSupported.
     @Published var volume: Double = 0
     /// True once a DDC read of VCP 0x62 succeeded. Gates the volume slider and key routing.
     @Published var volumeSupported: Bool = false
+    /// Hardware Control switch off: Crisp sends this display no DDC (#346).
+    @Published var ddcOff: Bool = false
     @Published var availableModes: [DisplayMode]
     @Published var currentDisplayMode: DisplayMode?
-    @Published var ddcValues: [UInt8: UInt16?] = [:]
     let vendorNumber: UInt32
     let modelNumber: UInt32
     let serialNumber: UInt32
-    /// macOS drives this display's backlight itself (built-in, Apple externals like
-    /// Studio Display); Crisp follows via DisplayServices, not DDC.
+    /// The UUID macOS gave this ID when the entry was made: with the numbers above, what tells a swapped ID.
+    let uuidAtInit: String?
+    /// macOS drives this backlight itself (built-in, Studio Display): Crisp follows via
+    /// DisplayServices, not DDC.
     let hasNativeBrightness: Bool
-    /// Nominal SDR luminance ceiling in nits, used only to scale the combined brightness
-    /// control across unlike panels. Filled by loadDetails (walks the whole IORegistry).
+    /// Nominal SDR ceiling in nits, only to scale combined brightness across panels. Filled by loadDetails.
     @Published var nominalMaxNits: Double?
 
-    /// Persists across sleep/wake even if macOS reassigns the CGDirectDisplayID.
     var displayUUID: String {
-        // Fallback: vendor+model+serial hash is more stable than raw displayID
-        Self.cgDisplayUUID(displayID) ?? "v\(vendorNumber)-m\(modelNumber)-s\(serialNumber)"
+        CGHelpers.uuidString(for: displayID) ?? "v\(vendorNumber)-m\(modelNumber)-s\(serialNumber)"
     }
 
-    /// nil while offline. Static because init needs it before `self` is fully formed.
-    static func cgDisplayUUID(_ displayID: CGDirectDisplayID) -> String? {
-        guard let cfUUID = CGDisplayCreateUUIDFromDisplayID(displayID),
-              let uuidStr = CFUUIDCreateString(nil, cfUUID.takeRetainedValue()) else { return nil }
-        return uuidStr as String
-    }
-
-    /// The highest non-HiDPI resolution, for HiDPI enablement and presets. Reported in
-    /// CG's rotated space: on a 90/270-rotated display this is portrait, like availableModes.
+    /// The highest non-HiDPI resolution, in CG's rotated space (portrait on a 90/270 display, like
+    /// availableModes).
     var nativeResolution: (width: Int, height: Int) {
         let nativeMode = availableModes
             .filter { !$0.isHiDPI }
@@ -62,13 +53,18 @@ class DisplayInfo: ObservableObject, Identifiable {
         return (nativeMode?.width ?? pixelWidth, nativeMode?.height ?? pixelHeight)
     }
 
+    /// nativeResolution's width over height; 0 when unknown.
+    var nativeAspect: Double {
+        let (w, h) = nativeResolution
+        return h > 0 ? Double(w) / Double(h) : 0
+    }
+
     var isRotated: Bool {
         Int(CGDisplayRotation(displayID).rounded()) % 180 != 0
     }
 
-    /// nativeResolution in the panel's unrotated scanout space: the scale-resolutions
-    /// override plist describes the hardware, not rotation, so plist writes/checks use
-    /// these dims while mode-list comparisons stay in nativeResolution's rotated space.
+    /// nativeResolution in the panel's unrotated scanout space: the scale-resolutions override plist
+    /// describes the hardware, so plist writes use these dims; mode-list comparisons stay rotated.
     var panelNativeResolution: (width: Int, height: Int) {
         let (w, h) = nativeResolution
         return isRotated ? (h, w) : (w, h)
@@ -81,15 +77,16 @@ class DisplayInfo: ObservableObject, Identifiable {
         self.isMain = CGDisplayIsMain(displayID) != 0
         self.isOnline = CGDisplayIsOnline(displayID) != 0
         self.isEnabled = CGDisplayIsActive(displayID) != 0
+        self.ddcOff = DDCService.isOff(displayID)
         self.bounds = CGDisplayBounds(displayID)
         self.pixelWidth = CGDisplayPixelsWide(displayID)
         self.pixelHeight = CGDisplayPixelsHigh(displayID)
-        // Seed from the last brightness seen for this display: a reconnect or displayID
-        // reshuffle must not park the slider on a fictional 50 that the next key or
-        // click would write to the monitor; BrightnessService corrects it once DDC lands.
-        let seed = Self.cgDisplayUUID(displayID).flatMap {
-            SettingsService.shared.brightness(forDisplayUUID: $0)
-        }
+        // Seed from the last brightness seen: a reconnect or displayID reshuffle must not park the
+        // slider on a fictional 50 that the next click would write; BrightnessService corrects it once
+        // DDC lands.
+        let uuid = CGHelpers.uuidString(for: displayID)
+        self.uuidAtInit = uuid
+        let seed = uuid.flatMap { SettingsService.shared.brightness(forDisplayUUID: $0) }
         self.brightness = seed ?? 50.0
         self.persistedBrightness = seed
         self.availableModes = []
@@ -104,16 +101,15 @@ class DisplayInfo: ObservableObject, Identifiable {
         if builtin {
             self.name = String(localized: "Built-in Display")
         } else {
-            // String(displayID), not the raw UInt32: a numeric interpolation generates a
-            // numeric-specifier key that never matches the catalog's "Display %@" entry.
+            // String(displayID), not the raw UInt32: numeric interpolation makes a key that never
+            // matches the catalog's "Display %@" entry.
             self.name = NSScreen.screen(for: displayID)?.localizedName ?? String(localized: "Display \(String(displayID))")
         }
 
     }
 
-    /// Records the brightness this display is at, for next time it appears. Externals
-    /// only: the built-in reports its real level immediately and its auto-adjust would
-    /// write on every step. Boost values (above 100) are skipped to keep a plain percentage.
+    /// Records this display's brightness for next time. Externals only: the built-in reports its
+    /// real level at once and its auto-adjust would write every step. Boost values (>100) are skipped.
     private func persistBrightnessIfNeeded() {
         guard !isBuiltin, brightness <= 100.0 else { return }
         guard abs(brightness - (persistedBrightness ?? -1)) >= 1.0 else { return }

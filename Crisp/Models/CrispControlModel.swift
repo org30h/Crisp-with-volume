@@ -11,6 +11,8 @@ struct CrispControlResolution: Codable, Equatable {
     let pixelHeight: Int
     let refreshRate: Double
     let isHiDPI: Bool
+    /// Only in a mode list. `isDefault` is the row the Resolution list marks (Default).
+    var isVariableRefresh: Bool? = nil, isDefault: Bool? = nil
 }
 enum CrispControlBrightnessBackend: String, Codable, Equatable {
     case builtin
@@ -27,10 +29,11 @@ struct CrispControlDisplay: Codable, Equatable {
     let uuid: String?
     let resolution: CrispControlResolution?
     let brightnessBackend: CrispControlBrightnessBackend?
-    /// False while Crisp holds the display disconnected. Such a display is absent
-    /// from every macOS display list, so its `id` is only the last-known value and
-    /// `uuid` is the selector that finds it again. Absent from replies of older Crisps.
+    /// False while Crisp holds the display disconnected: it is absent from macOS display lists, so
+    /// `id` is only the last-known value and `uuid` finds it again. Absent from older Crisps' replies.
     let connected: Bool?
+    /// Percent; nil when Crisp has no volume control for the display.
+    let volume: Double?
 
     init(
         id: UInt32,
@@ -41,7 +44,7 @@ struct CrispControlDisplay: Codable, Equatable {
         uuid: String? = nil,
         resolution: CrispControlResolution? = nil,
         brightnessBackend: CrispControlBrightnessBackend? = nil,
-        connected: Bool? = nil
+        connected: Bool? = nil, volume: Double? = nil
     ) {
         self.id = id
         self.name = name
@@ -52,6 +55,7 @@ struct CrispControlDisplay: Codable, Equatable {
         self.resolution = resolution
         self.brightnessBackend = brightnessBackend
         self.connected = connected
+        self.volume = volume
     }
 }
 struct CrispControlBrightnessBoostState: Codable, Equatable {
@@ -89,28 +93,28 @@ struct CrispControlRequest: Codable, Equatable {
         case removeVirtualDisplay
         case getRotation
         case setRotation
+        case getVolume, setVolume, setMute
+        case listModes, getMode, setMode
     }
 
     let command: Command
     let display: UInt32?
     let brightness: Double?
-    /// A display as a person typed it: a runtime id or a uuid. Takes precedence over
-    /// `display`, which stays for clients that already send the numeric id. For
-    /// `applyPreset` and `setVirtualDisplay`, the preset's or virtual display's id or name.
+    /// A display as a person typed it: a runtime id or uuid; wins over `display`, which stays for
+    /// clients that send the numeric id. For `applyPreset` and `setVirtualDisplay`, the id or name.
     let selector: String?
     let enabled: Bool?
-    /// `setImage`: which setting, and its new value (invert: 0 or 1).
     let setting: CrispControlImageSetting?
     let value: Double?
-    /// `setInput`: the input as a person typed it, a name or a number.
     let input: String?
-    /// `setRotation`: 0, 90, 180 or 270 degrees.
     let rotation: Int?
-    /// Virtual display create and reconfigure: what to set, nil keeps the saved value (create:
-    /// 60 Hz, HiDPI off, the default name). `hiDPI` is the editor's Start in HiDPI.
+    /// Virtual display create and reconfigure: nil keeps the saved value (create: 60 Hz, HiDPI off,
+    /// the default name). `hiDPI` is the editor's Start in HiDPI.
     let name: String?
     let width: Int?, height: Int?
     let refreshRate: Double?, hiDPI: Bool?
+    /// `display mode set --refresh variable`: the row the Resolution list marks Variable.
+    let variableRefresh: Bool?
     init(
         command: Command,
         display: UInt32? = nil,
@@ -121,7 +125,8 @@ struct CrispControlRequest: Codable, Equatable {
         value: Double? = nil,
         input: String? = nil,
         rotation: Int? = nil,
-        name: String? = nil, width: Int? = nil, height: Int? = nil, refreshRate: Double? = nil, hiDPI: Bool? = nil
+        name: String? = nil, width: Int? = nil, height: Int? = nil, refreshRate: Double? = nil, hiDPI: Bool? = nil,
+        variableRefresh: Bool? = nil
     ) {
         self.command = command
         self.display = display
@@ -137,20 +142,20 @@ struct CrispControlRequest: Codable, Equatable {
         self.height = height
         self.refreshRate = refreshRate
         self.hiDPI = hiDPI
+        self.variableRefresh = variableRefresh
     }
 }
-/// A display's rotation in degrees: 0, 90, 180 or 270 (#258).
+/// Degrees: 0, 90, 180 or 270 (#258).
 struct CrispControlRotationState: Codable, Equatable {
     let displayID: UInt32
     let degrees: Int
 }
-/// One input of a monitor (#196): the VCP 0x60 value and its connector name.
+/// VCP 0x60 value and its connector name (#196).
 struct CrispControlInput: Codable, Equatable {
     let value: Int
     let name: String
 }
-/// A display's inputs as crispctl lists them. `current` is the input this Mac is on,
-/// nil when Crisp cannot read it and nobody chose it in the menu.
+/// `current` is the input this Mac is on, nil when Crisp cannot read it and nobody chose it.
 struct CrispControlInputs: Codable, Equatable {
     let displayID: UInt32
     let uuid: String
@@ -169,8 +174,8 @@ struct CrispControlInputChange: Equatable {
     let displayID: UInt32
     let input: String
 }
-/// A saved preset as crispctl lists it. `captures` names what applying it changes
-/// (resolution, brightness, arrangement, imageAdjustment, hdr, connection, color); `displays` are the uuids it
+/// A saved preset as crispctl lists it. `captures` names what applying it changes (resolution,
+/// brightness, arrangement, imageAdjustment, hdr, connection, color); `displays` are the uuids it
 /// has settings for; `active` is true for the preset last applied until a manual change.
 struct CrispControlPreset: Codable, Equatable {
     let id: String
@@ -179,8 +184,6 @@ struct CrispControlPreset: Codable, Equatable {
     let displays: [String]
     let active: Bool
 }
-/// A saved virtual display as crispctl lists it; `active` is true while it is on, and
-/// `displayID` is its display id then. `hiDPI` is the editor's Start in HiDPI.
 struct CrispControlVirtualDisplay: Codable, Equatable {
     let id: String
     let name: String
@@ -191,14 +194,12 @@ struct CrispControlVirtualDisplay: Codable, Equatable {
     var refreshRate: Double = 60
     var displayID: UInt32? = nil
 }
-/// One Image Adjustment slider or switch as crispctl names it.
 enum CrispControlImageSetting: String, CaseIterable, Codable {
     case contrast, gamma, gain, temperature
     case redGamma = "red-gamma", greenGamma = "green-gamma", blueGamma = "blue-gamma"
     case redGain = "red-gain", greenGain = "green-gain", blueGain = "blue-gain"
     case quantization, invert
 
-    /// The slider's range; invert is 0 (off) or 1 (on).
     var range: ClosedRange<Double> {
         switch self {
         case .quantization: return 2...256
@@ -207,8 +208,8 @@ enum CrispControlImageSetting: String, CaseIterable, Codable {
         }
     }
 }
-/// A display's Image Adjustment as crispctl reports it. `paused` is read-only: Pause in
-/// the menu shows the display without the adjustment but keeps the values.
+/// `paused` is read-only: Pause in the menu shows the display without the adjustment but
+/// keeps the values.
 struct CrispControlImageAdjustment: Codable, Equatable {
     let displayID: UInt32
     let uuid: String
@@ -227,7 +228,7 @@ struct CrispControlImageAdjustment: Codable, Equatable {
     let invert: Bool
     let paused: Bool
 }
-/// An image set (one setting to a value) or a reset (setting nil) for one display.
+/// One setting to a value, or a reset (setting nil).
 struct CrispControlImageChange: Equatable {
     let displayID: UInt32
     let setting: CrispControlImageSetting?
@@ -257,14 +258,14 @@ struct CrispControlResponse: Codable, Equatable {
     let hdr: CrispControlHDRState?
     let presets: [CrispControlPreset]?
     let preset: CrispControlPreset?
-    /// `applyPreset`: uuids of the preset's displays that were not connected, so nothing
-    /// was applied to them.
+    /// `applyPreset`: uuids of the preset's displays that were not connected, so nothing was applied.
     let skippedDisplays: [String]?
     let image: CrispControlImageAdjustment?
     let inputs: CrispControlInputs?
     let virtualDisplays: [CrispControlVirtualDisplay]?
     let virtualDisplay: CrispControlVirtualDisplay?
     let rotation: CrispControlRotationState?
+    let modes: [CrispControlResolution]?
     let error: String?
 
     init(
@@ -280,7 +281,7 @@ struct CrispControlResponse: Codable, Equatable {
         inputs: CrispControlInputs? = nil,
         virtualDisplays: [CrispControlVirtualDisplay]? = nil,
         virtualDisplay: CrispControlVirtualDisplay? = nil,
-        rotation: CrispControlRotationState? = nil,
+        rotation: CrispControlRotationState? = nil, modes: [CrispControlResolution]? = nil,
         error: String? = nil
     ) {
         self.ok = ok
@@ -296,6 +297,7 @@ struct CrispControlResponse: Codable, Equatable {
         self.virtualDisplays = virtualDisplays
         self.virtualDisplay = virtualDisplay
         self.rotation = rotation
+        self.modes = modes
         self.error = error
     }
     static func success() -> Self { Self(ok: true) }
@@ -316,6 +318,9 @@ struct CrispControlResponse: Codable, Equatable {
     }
     static func success(virtualDisplay: CrispControlVirtualDisplay) -> Self { Self(ok: true, virtualDisplay: virtualDisplay) }
     static func success(rotation: CrispControlRotationState) -> Self { Self(ok: true, rotation: rotation) }
+    static func success(modes: [CrispControlResolution], of display: CrispControlDisplay) -> Self {
+        Self(ok: true, display: display, modes: modes)
+    }
     static func failure(_ error: String) -> Self { Self(ok: false, error: error) }
 }
 struct CrispControlBrightnessChange: Equatable {
@@ -331,8 +336,8 @@ struct CrispControlHDRChange: Equatable {
     let displayUUID: String
     let enabled: Bool
 }
-/// A resolved connect or disconnect. `toggleDisplay` is collapsed into a concrete
-/// direction by `handle`, so the server never has to re-read the current state.
+/// `toggleDisplay` is collapsed into a concrete direction by `handle`, so the server never
+/// re-reads the state.
 struct CrispControlConnectionChange: Equatable {
     let uuid: String
     let connect: Bool
@@ -343,8 +348,8 @@ struct CrispControlVirtualDisplayChange: Equatable {
     let id: String
     let enabled: Bool
 }
-/// A virtual display to create, reconfigure or remove (#297). The model has checked it and
-/// filled in every value, so the server only carries it out.
+/// The model has checked it and filled in every value, so the server only carries it out.
+/// A virtual display to create, reconfigure or remove (#297).
 struct CrispControlVirtualDisplayEdit: Equatable {
     enum Action: Equatable { case create, reconfigure(id: String), remove(id: String) }
     let action: Action
@@ -353,7 +358,6 @@ struct CrispControlVirtualDisplayEdit: Equatable {
     var refreshRate = 60.0
     var hiDPI = false
 }
-/// A rotation to make. Only made when the request asks for another rotation.
 struct CrispControlRotationChange: Equatable {
     let displayID: UInt32
     let degrees: Int
@@ -364,16 +368,15 @@ struct CrispControlResult {
     let brightnessBoostChange: CrispControlBrightnessBoostChange?
     let hdrChange: CrispControlHDRChange?
     let connectionChange: CrispControlConnectionChange?
-    /// The id of the one preset `applyPreset` resolved to.
     let presetToApply: String?
     let imageChange: CrispControlImageChange?
-    /// `listInputs`: the display to list, which the server answers once the monitor's
-    /// capabilities are read. `setInput`: the switch to make.
     let inputListDisplayID: UInt32?
     let inputChange: CrispControlInputChange?
     let virtualDisplayChange: CrispControlVirtualDisplayChange?
     let virtualDisplayEdit: CrispControlVirtualDisplayEdit?
     let rotationChange: CrispControlRotationChange?
+    let volumeChange: CrispControlVolumeChange?
+    let modeChange: CrispControlModeChange?
 
     init(
         _ response: CrispControlResponse,
@@ -387,7 +390,8 @@ struct CrispControlResult {
         inputChange: CrispControlInputChange? = nil,
         virtualDisplayChange: CrispControlVirtualDisplayChange? = nil,
         virtualDisplayEdit: CrispControlVirtualDisplayEdit? = nil,
-        rotationChange: CrispControlRotationChange? = nil
+        rotationChange: CrispControlRotationChange? = nil,
+        volumeChange: CrispControlVolumeChange? = nil, modeChange: CrispControlModeChange? = nil
     ) {
         self.response = response
         self.brightnessChange = brightnessChange
@@ -401,6 +405,8 @@ struct CrispControlResult {
         self.virtualDisplayChange = virtualDisplayChange
         self.virtualDisplayEdit = virtualDisplayEdit
         self.rotationChange = rotationChange
+        self.volumeChange = volumeChange
+        self.modeChange = modeChange
     }
 }
 enum CrispControlModel {
@@ -447,7 +453,7 @@ enum CrispControlModel {
         }
         return .success(hdr: .init(displayID: displayID, enabled: enabled))
     }
-    static let hdrUncertainRecovery = "outcome is uncertain; do not retry automatically—run "
+    static let hdrUncertainRecovery = "outcome is uncertain; do not retry automatically; run "
         + "'crispctl hdr get <display>' before deciding whether to retry"
 
     static func handle(
@@ -459,7 +465,8 @@ enum CrispControlModel {
         presets: [CrispControlPreset] = [],
         imageAdjustment: (UInt32) -> CrispControlImageAdjustment? = { _ in nil },
         virtualDisplays: [CrispControlVirtualDisplay] = [],
-        rotation: (UInt32) -> Int? = { _ in nil }
+        rotation: (UInt32) -> Int? = { _ in nil },
+        modes: (UInt32) -> [CrispControlResolution]? = { _ in nil }
     ) -> CrispControlResult {
         guard let request = try? JSONDecoder().decode(CrispControlRequest.self, from: data) else {
             return .init(.failure("invalid request"), nil, nil, nil)
@@ -496,14 +503,14 @@ enum CrispControlModel {
             return handleVirtualDisplay(request, virtualDisplays: virtualDisplays)
         case .createVirtualDisplay, .reconfigureVirtualDisplay, .removeVirtualDisplay:
             return handleVirtualDisplayEdit(request, virtualDisplays: virtualDisplays)
-        case .getRotation, .setRotation:
-            return handleRotation(request, displays: displays, rotation: rotation)
+        case .getRotation, .setRotation, .getVolume, .setVolume, .setMute, .listModes, .getMode, .setMode:
+            return handleDisplaySetting(request, displays: displays, rotation: rotation, modes: modes)
         }
     }
 
-    /// `rotation` is nil where the panel shows no Rotation row (virtual, mirrored, Intel).
-    /// Asking for the rotation a display is already at succeeds and changes nothing.
-    private static func handleRotation(
+    /// `rotation` is nil where the panel shows no Rotation row (virtual, mirrored, Intel). Asking
+    /// for the current rotation succeeds and changes nothing.
+    static func handleRotation(
         _ request: CrispControlRequest, displays: [CrispControlDisplay], rotation: (UInt32) -> Int?
     ) -> CrispControlResult {
         guard hasDisplaySelector(request) else {
@@ -529,8 +536,6 @@ enum CrispControlModel {
         return .init(.success(rotation: settled), nil, nil, nil, rotationChange: change)
     }
 
-    /// Inputs are read and written over the display's DDC channel, which only a
-    /// connected external has.
     private static func handleInput(_ request: CrispControlRequest, displays: [CrispControlDisplay]) -> CrispControlResult {
         guard hasDisplaySelector(request) else {
             return .init(.failure("display is required"), nil, nil, nil)
@@ -577,8 +582,8 @@ enum CrispControlModel {
         return .init(.success(), nil, .init(displayID: display.id, enabled: enabled), nil)
     }
 
-    /// Image Adjustment lives in the display's gamma table, so only a connected display
-    /// has one to read or set. Values outside a setting's range are refused, not clamped.
+    /// Image Adjustment lives in the gamma table, so only a connected display has one. Values
+    /// outside a setting's range are refused, not clamped.
     private static func handleImage(
         _ request: CrispControlRequest,
         displays: [CrispControlDisplay],
@@ -623,8 +628,6 @@ enum CrispControlModel {
         }
     }
 
-    /// Turning on one that is on, or off one that is off, succeeds and changes nothing,
-    /// like the panel's switch and `display connect`.
     private static func handleVirtualDisplay(
         _ request: CrispControlRequest, virtualDisplays: [CrispControlVirtualDisplay]
     ) -> CrispControlResult {
@@ -643,13 +646,10 @@ enum CrispControlModel {
         }
     }
 
-    /// The sizes and rates the editor in Advanced Settings > Virtual Displays offers.
     static let virtualWidths = 640...8192
     static let virtualHeights = 480...8192
     static let virtualRefreshRates: [Double] = [50, 60, 75, 120, 144]
 
-    /// Create takes width and height; reconfigure keeps what the request leaves out;
-    /// remove is Delete in the editor.
     private static func handleVirtualDisplayEdit(
         _ request: CrispControlRequest, virtualDisplays: [CrispControlVirtualDisplay]
     ) -> CrispControlResult {
@@ -695,8 +695,8 @@ enum CrispControlModel {
         resolve(selector, in: presets, id: \.id, name: \.name, noun: "preset")
     }
 
-    /// Finds a preset or virtual display by the selector a person typed: its id, else its
-    /// name in any case. A name two share is refused, since acting on either could be wrong.
+    /// Finds a preset or virtual display by id, else name in any case. A name two share is
+    /// refused, since either could be wrong.
     private static func resolve<Item>(
         _ selector: String, in items: [Item], id: KeyPath<Item, String>, name: KeyPath<Item, String>, noun: String
     ) -> Result<Item, SelectorError> {
@@ -713,10 +713,8 @@ enum CrispControlModel {
         return .failure(.init(message: "no \(noun) named '\(selector)'; \(noun)s: \(names)"))
     }
 
-    /// Resolves a connection request against the online list plus the displays Crisp
-    /// is holding disconnected. Asking for the state a display is already in succeeds
-    /// and changes nothing, so a button wired to `connect` or `disconnect` is safe to
-    /// press twice.
+    /// Resolves a connection request against the online list plus displays Crisp holds
+    /// disconnected. Asking for the state a display is already in succeeds and changes nothing.
     private static func handleConnection(
         _ request: CrispControlRequest, displays: [CrispControlDisplay]
     ) -> CrispControlResult {
@@ -726,8 +724,8 @@ enum CrispControlModel {
         guard let display = target(of: request, in: displays) else {
             return .init(.failure("display not found"), nil, nil, nil)
         }
-        // A display with no stable uuid cannot be found again once it is gone, so
-        // refuse rather than hand back a handle that will not work.
+        // A display with no stable uuid can't be found again once gone: refuse rather than hand back a
+        // dead handle.
         guard let uuid = display.uuid, !uuid.isEmpty else {
             return .init(.failure("display has no stable uuid, so it could not be reconnected"), nil, nil, nil)
         }
@@ -821,31 +819,32 @@ enum CrispControlModel {
         return .init(.success(), .init(displayID: display.id, brightness: value), nil, nil)
     }
 
-    /// Finds a display by the selector a person typed: a runtime id, or a uuid in any
-    /// case. Ids win, so a uuid that happens to be all digits still needs the uuid form.
+    /// Finds a display by runtime id, or uuid in any case. Ids win, so an all-digit uuid still
+    /// needs the uuid form.
     static func resolve(selector: String, in displays: [CrispControlDisplay]) -> CrispControlDisplay? {
         if let id = UInt32(selector), let match = displays.first(where: { $0.id == id }) {
             return match
         }
         return displays.first { $0.uuid?.caseInsensitiveCompare(selector) == .orderedSame }
     }
-    private static func target(
+    static func target(
         of request: CrispControlRequest, in displays: [CrispControlDisplay]
     ) -> CrispControlDisplay? {
         if let selector = request.selector { return resolve(selector: selector, in: displays) }
         return request.display.flatMap { id in displays.first { $0.id == id } }
     }
-    private static func hasDisplaySelector(_ request: CrispControlRequest) -> Bool {
+    static func hasDisplaySelector(_ request: CrispControlRequest) -> Bool {
         request.selector != nil || request.display != nil
     }
 }
 enum CrispControlCLIModel {
     enum Group: String, CaseIterable {
-        case display, brightness, hdr, image, preset, virtual
+        case display, brightness, volume, hdr, image, preset, virtual
         var title: String {
             switch self {
             case .display: return "Display commands"
             case .brightness: return "Brightness commands"
+            case .volume: return "Volume commands"
             case .hdr: return "HDR commands"
             case .image: return "Image Adjustment commands"
             case .preset: return "Preset commands"
@@ -854,8 +853,9 @@ enum CrispControlCLIModel {
         }
         var description: String {
             switch self {
-            case .display: return "List, connect and disconnect the displays Crisp controls, switch their inputs and rotate them."
+            case .display: return "List, connect, disconnect and rotate the displays Crisp controls, and set their input and mode."
             case .brightness: return "Read and set brightness and Extra Brightness."
+            case .volume: return "Read and set the volume of a monitor's speakers."
             case .hdr: return "Read and switch HDR on external displays."
             case .image: return "Read and set Image Adjustment: contrast, gamma, color temperature and the other sliders."
             case .preset: return "List and apply the presets saved in Crisp."
@@ -864,24 +864,19 @@ enum CrispControlCLIModel {
         }
     }
 
-    /// One documented command: the usage as typed, a one-line summary for the tables,
-    /// and the detail its own help page prints. Kept in the shared model so the app
-    /// and the CLI cannot drift.
+    /// One documented command: usage as typed, a one-line summary, and its help page detail.
+    /// Shared by the app and the CLI so they can't drift.
     struct Entry: Equatable {
         let group: Group
         let usage: String
         let summary: String
         let detail: String
-        /// The usage without the group: "toggle <display>" on the group's page.
         var subcommand: String { String(usage.drop { $0 != " " }.dropFirst()) }
-        /// The usage split at the first placeholder: ("display toggle", "<display>").
         var columns: (command: String, arguments: String) {
             let parts = usage.split(separator: " ").map(String.init)
             let command = parts.prefix { !$0.hasPrefix("<") }
             return (command.joined(separator: " "), parts.dropFirst(command.count).joined(separator: " "))
         }
-        /// The literal words before the first placeholder ("display toggle" for
-        /// "display toggle <display>"): what an invocation is matched on.
         var words: [String] {
             Array(usage.split(separator: " ").map(String.init).prefix { !$0.hasPrefix("<") })
         }
@@ -960,16 +955,17 @@ enum CrispControlCLIModel {
               detail: "The same as Reset All in the menu."),
         Entry(group: .preset, usage: "preset list", summary: "List presets", detail: """
             Each preset carries id, name, captures (what applying it changes: resolution,
-            brightness, arrangement, imageAdjustment, hdr, connection, color), displays (the
-            uuids it has settings for) and active, which is true for the preset last applied
-            until a manual change.
+            brightness, arrangement, imageAdjustment, hdr, connection, color, nightShift),
+            displays (the uuids it has settings for) and active, which is true for the preset
+            last applied until a manual change.
             """),
         Entry(group: .preset, usage: "preset apply <preset>", summary: "Apply a preset", detail: """
             <preset> is an id or a name from 'preset list'. Names match in any case; a name
             two presets share is refused, so use the id. The same as clicking the preset in
             the menu. The reply comes after it is applied; skippedDisplays lists the
-            preset's displays that were not connected. Refused while another preset is
-            being applied.
+            preset's displays that were not connected. A connected display that does not
+            take the preset's size makes the command fail and is named; the rest is
+            applied. Refused while another preset is being applied.
             """),
         Entry(group: .virtual, usage: "virtual list", summary: "List virtual displays", detail: """
             Each virtual display carries id, name, width, height, refreshRate, hiDPI (Start
@@ -999,7 +995,7 @@ enum CrispControlCLIModel {
             The same as Deactivate in the menu: the screen goes away and its settings stay
             saved. Asking for the state it is already in succeeds and changes nothing.
             """)
-    ]
+    ] + volumeAndModeEntries
     static let otherRows: [(usage: String, arguments: String, summary: String)] = [
         ("help", "", "Show this help (also -h, --help)"),
         ("version", "", "Show the Crisp version this tool ships with (also --version)"),
@@ -1024,8 +1020,6 @@ enum CrispControlCLIModel {
         Exit codes: 0 ok, 1 Crisp unreachable, 2 bad arguments, 3 Crisp refused.
         """
 
-    /// The top-level reference: one line per command, the way docker and gh lay
-    /// theirs out. The detail lives on the group and command pages.
     static let help: String = {
         var lines = [intro, "", "Usage:  crispctl <command> <subcommand> [<args>]", ""]
         let widths = columnWidths(entries.map(\.columns) + otherRows.map { ($0.usage, $0.arguments) })
@@ -1040,8 +1034,6 @@ enum CrispControlCLIModel {
         return lines.joined(separator: "\n")
     }()
 
-    /// One group's page, printed for `crispctl display`, `crispctl display help`
-    /// and `crispctl display --help`: what `docker container --help` prints.
     static func help(for group: Group) -> String {
         let inGroup = entries.filter { $0.group == group }
         let rows = inGroup.map { entry -> (command: String, arguments: String) in
@@ -1055,15 +1047,12 @@ enum CrispControlCLIModel {
         return lines.joined(separator: "\n")
     }
 
-    /// One command's page, printed for any invocation of it that ends in --help or -h.
     static func help(for entry: Entry) -> String {
         var lines = ["Usage:  crispctl \(entry.usage)", "", entry.summary + "."]
         if !entry.detail.isEmpty { lines += ["", entry.detail] }
         return lines.joined(separator: "\n")
     }
 
-    /// Three aligned columns: command, its arguments, what it does. An empty
-    /// argument column collapses so a table without arguments has no gap.
     private static func columnWidths(_ rows: [(command: String, arguments: String)]) -> (Int, Int) {
         let arguments = rows.map(\.arguments.count).max()!
         return (1 + rows.map(\.command.count).max()!, arguments == 0 ? 0 : 2 + arguments)
@@ -1091,8 +1080,8 @@ enum CrispControlCLIModel {
         switch command {
         case .setBrightnessBoost: return 5
         case .setHDR: return 6
-        // The window server answers inside the app's 10 s wrapper, but the DDC hold
-        // ahead of the transaction can wait 15 s and the mode restore after it 3 s.
+        // The window server answers inside the app's 10 s wrapper, but the DDC hold ahead of the
+        // transaction can wait 15 s and the mode restore after it 3 s.
         case .connectDisplay, .disconnectDisplay, .toggleDisplay, .setInput: return 30
         // The first list for a monitor reads its capabilities chunk by chunk.
         case .listInputs: return 60
@@ -1104,6 +1093,8 @@ enum CrispControlCLIModel {
         case .reconfigureVirtualDisplay: return 20
         // The window server takes up to 2 s, then the mode list is read again.
         case .setRotation: return 10
+        // Leaving a Smooth Scaling size comes first, then the mode set and one retry, 10 s each at most.
+        case .setMode: return 30
         default: return 2
         }
     }
@@ -1117,10 +1108,10 @@ enum CrispControlCLIModel {
         let helpWords: Set<String> = ["help", "--help", "-h"]
         if arguments.isEmpty || (arguments.count == 1 && helpWords.contains(arguments[0])) { return .help(.all) }
         if arguments == ["version"] || arguments == ["--version"] { return .version }
+        if arguments.count == 2, arguments[0] == "help", let group = Group(rawValue: arguments[1]) { return .help(.group(group)) }
         guard let group = Group(rawValue: arguments[0]) else { return nil }
         if arguments.count == 1 || (arguments.count == 2 && helpWords.contains(arguments[1])) { return .help(.group(group)) }
         guard let last = arguments.last, last == "--help" || last == "-h" else { return nil }
-        // The longest command whose literal words open the invocation gets its own page.
         let opened = entries.filter { $0.group == group && arguments.starts(with: $0.words) }
             .max { $0.words.count < $1.words.count }
         return .help(opened.map(HelpTopic.command) ?? .group(group))
@@ -1133,18 +1124,17 @@ enum CrispControlCLIModel {
         }
         return .failure("usage: crispctl skill show or crispctl skill install claude|codex")
     }
-    /// Where each agent reads user skills, relative to the home folder.
     static let skillFolders = ["claude": ".claude/skills", "codex": ".agents/skills"]
-    /// What a wrong invocation gets: the usage of the command it was closest to, or,
-    /// for a word that is no command at all, where the commands are listed.
+    /// A wrong invocation gets the usage of the closest command, or for a word that is no
+    /// command, where the commands are listed.
     static func usageMessage(for arguments: [String]) -> String {
         guard let first = arguments.first, let group = Group(rawValue: first) else {
             let word = arguments.first.map { "unknown command '\($0)'; " } ?? ""
             return word + "run 'crispctl help' for the commands"
         }
         let inGroup = entries.filter { $0.group == group }
-        // The longest command whose literal words open the invocation, else every
-        // command the invocation is a prefix of ("brightness boost" names two).
+        // The longest command whose literal words open the invocation, else every command it is a
+        // prefix of ("brightness boost" names two).
         let opened = inGroup.filter { arguments.starts(with: $0.words) }.max { $0.words.count < $1.words.count }
         let matches = opened.map { [$0] } ?? inGroup.filter { $0.words.starts(with: arguments) }
         guard !matches.isEmpty else {
@@ -1187,7 +1177,7 @@ enum CrispControlCLIModel {
             }
         }
         return imageRequest(arguments) ?? presetRequest(arguments) ?? virtualRequest(arguments)
-            ?? connectionRequest(arguments) ?? rotationRequest(arguments)
+            ?? connectionRequest(arguments) ?? rotationRequest(arguments) ?? volumeOrModeRequest(arguments)
     }
     private static func rotationRequest(_ arguments: [String]) -> CrispControlRequest? {
         guard arguments.count >= 4, arguments[0...1] == ["display", "rotation"], !arguments[3].isEmpty else { return nil }
@@ -1222,7 +1212,6 @@ enum CrispControlCLIModel {
         default: return nil
         }
     }
-    /// The options of 'virtual create' and 'virtual reconfigure'; nil for one it does not know.
     private static func virtualOptions(
         _ words: ArraySlice<String>, command: CrispControlRequest.Command, selector: String?
     ) -> CrispControlRequest? {
@@ -1289,10 +1278,9 @@ enum CrispControlCLIModel {
         return response.error != nil ? .serverFailure : .invalid
     }
 }
-/// What crispctl prints without --json (#227): text for people, which can change from
-/// one release to the next; scripts and agents read --json. A read prints a table or a
-/// value. A change prints nothing, except a change of connection or of a virtual display
-/// (the state it ended in) and a preset that skipped displays.
+/// What crispctl prints without --json (#227): text for people that can change between
+/// releases; scripts read --json. A read prints a table or value. A change prints nothing, except
+/// a connection or virtual display change (the state it ended in) and a preset that skipped displays.
 enum CrispControlText {
     static func render(_ response: CrispControlResponse, for command: CrispControlRequest.Command) -> String {
         switch command {
@@ -1301,9 +1289,7 @@ enum CrispControlText {
         case .getBrightnessBoost:
             guard let boost = response.brightnessBoost else { return "" }
             return boost.eligible ? onOff(boost.enabled) : "off (not eligible)"
-        // One value each; a reply carries only its own.
-        case .getHDR, .getRotation:
-            return response.hdr.map { onOff($0.enabled) } ?? response.rotation.map { String($0.degrees) } ?? ""
+        case .getHDR, .getRotation, .getVolume, .getMode, .listModes: return valueText(response, for: command)
         case .connectDisplay, .disconnectDisplay, .toggleDisplay, .setInput:
             guard let display = response.display else { return "" }
             return printable(display.name) + ((display.connected ?? true) ? " connected" : " disconnected")
@@ -1318,12 +1304,26 @@ enum CrispControlText {
         case .applyPreset: return (response.skippedDisplays ?? []).map { "skipped \(printable($0)): not connected" }.joined(separator: "\n")
         case .listVirtualDisplays, .setVirtualDisplay, .createVirtualDisplay, .reconfigureVirtualDisplay, .removeVirtualDisplay:
             return virtualText(response, for: command)
-        case .setBrightness, .setBrightnessBoost, .setHDR, .setImage, .resetImage, .setRotation: return ""
+        case .setBrightness, .setBrightnessBoost, .setHDR, .setImage, .resetImage, .setRotation, .setVolume, .setMute, .setMode:
+            return ""
         }
     }
+    private static func valueText(_ response: CrispControlResponse, for command: CrispControlRequest.Command) -> String {
+        switch command {
+        case .getVolume: return response.display?.volume.map(percent) ?? ""
+        case .getMode: return response.display?.resolution.map(modeText) ?? ""
+        case .listModes:
+            let current = response.display?.resolution
+            return table((response.modes ?? []).map { [current.map($0.isSameMode) == true ? "*" : "", modeText($0)] })
+        default: return response.hdr.map { onOff($0.enabled) } ?? response.rotation.map { String($0.degrees) } ?? ""
+        }
+    }
+    private static func modeText(_ mode: CrispControlResolution) -> String {
+        "\(mode.logicalWidth)x\(mode.logicalHeight)" + (mode.refreshRate > 0 ? " \(number(mode.refreshRate))Hz" : "")
+            + (mode.isHiDPI ? " HiDPI" : "")
+            + (mode.isVariableRefresh == true ? " variable" : "") + (mode.isDefault == true ? " (default)" : "")
+    }
 
-    /// A list prints a table; an on or off prints the state the display ended in; a create or
-    /// a change prints the display as the list does, so a person sees its id.
     private static func virtualText(_ response: CrispControlResponse, for command: CrispControlRequest.Command) -> String {
         if command == .removeVirtualDisplay { return "" }
         if let virtual = response.virtualDisplay {
@@ -1341,9 +1341,7 @@ enum CrispControlText {
             let connected = display.connected ?? true
             var brightness = percent(display.brightness)
             if let maximum = display.maxBrightness, maximum > 100 { brightness += " of " + percent(maximum) }
-            let resolution = display.resolution.map {
-                "\($0.logicalWidth)x\($0.logicalHeight) \(number($0.refreshRate))Hz" + ($0.isHiDPI ? " HiDPI" : "")
-            }
+            let resolution = display.resolution.map(modeText)
             return [
                 String(display.id), display.name, connected ? brightness : "-",
                 connected ? resolution ?? "-" : "disconnected", display.brightnessBackend?.rawValue ?? "-", display.uuid ?? "-"
@@ -1351,7 +1349,6 @@ enum CrispControlText {
         })
     }
 
-    /// Named as `image set` takes them, so a line read here can be typed back.
     private static func imageTable(_ image: CrispControlImageAdjustment) -> String {
         let rows = CrispControlImageSetting.allCases.map { setting -> [String] in
             let value: String
@@ -1374,13 +1371,12 @@ enum CrispControlText {
         return "\(printable(image.name)) (\(image.displayID))\n" + table(rows + [["paused", image.paused ? "yes" : "no"]])
     }
 
-    /// A monitor sets its own name (EDID), and a control character such as ESC in it would
-    /// reach the terminal as an escape sequence; each one prints as "?".
+    /// A monitor sets its own name (EDID): a control character such as ESC would reach the
+    /// terminal as an escape sequence, so each prints as "?".
     private static func printable(_ text: String) -> String {
         String(String.UnicodeScalarView(text.unicodeScalars.map { $0.properties.generalCategory == .control ? "?" : $0 }))
     }
 
-    /// Columns padded to their widest cell, two spaces apart.
     private static func table(_ rows: [[String]]) -> String {
         let rows = rows.map { $0.map(printable) }
         let widths = (0..<(rows.first?.count ?? 0)).map { column in rows.map { $0[column].count }.max() ?? 0 }

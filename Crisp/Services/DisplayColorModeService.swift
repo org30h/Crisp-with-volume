@@ -1,5 +1,4 @@
 import CoreGraphics
-import ColorSync
 import Foundation
 import ObjectiveC.runtime
 import QuartzCore
@@ -82,8 +81,9 @@ final class DisplayColorModeService {
         }
     }
 
-    /// Try once after CG reports a connection. Log missing CADisplay data rather than retrying.
-    func restoreAfterConnectionIfNeeded(for display: DisplayInfo) {
+    /// Try once after CG reports a connection or a mode change (another refresh rate, an
+    /// HDR flip), where macOS picks its own format. Log missing CADisplay data rather than retrying.
+    func restoreAfterDisplayChangeIfNeeded(for display: DisplayInfo) {
         guard hasSavedMode(for: display) else { return }
         Task { await restoreAndNotify(for: display) }
     }
@@ -94,7 +94,6 @@ final class DisplayColorModeService {
         }
     }
 
-    /// Resolve a saved format by attributes, only at its recorded timing.
     func restoreSavedModeIfNeeded(for display: DisplayInfo) async -> Bool {
         guard !display.isBuiltin, let saved = preferredMode(for: display.displayUUID),
               !applyingUUIDs.contains(display.displayUUID),
@@ -122,8 +121,8 @@ final class DisplayColorModeService {
     /// A queued wake/connection task must not target an ID reassigned to another monitor.
     private func isCurrentDisplay(_ display: DisplayInfo) -> Bool {
         guard CGDisplayIsOnline(display.displayID) != 0,
-              let uuid = CGDisplayCreateUUIDFromDisplayID(display.displayID) else { return false }
-        return CFUUIDCreateString(nil, uuid.takeRetainedValue()) as String == display.displayUUID
+              let uuid = CGHelpers.uuidString(for: display.displayID) else { return false }
+        return uuid == display.displayUUID
     }
 
     private func currentTiming(for displayID: CGDirectDisplayID) -> DisplayTiming? {

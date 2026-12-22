@@ -2,11 +2,9 @@ import AppKit
 import SwiftUI
 
 extension Notification.Name {
-    /// Posted only after a verified color-mode restore.
     static let crispDisplayColorModeNeedsRefresh = Notification.Name("crisp.displayColorModeNeedsRefresh")
 }
 
-/// Color-mode choices for one display, showing its refreshed current mode.
 @MainActor
 final class DisplayColorModeController: ObservableObject {
     let display: DisplayInfo
@@ -58,23 +56,19 @@ final class DisplayColorModeController: ObservableObject {
     private func showError() {
         let message = String(localized: "Unable to switch color mode. Please try again.")
         errorMessage = message
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            if self.errorMessage == message { self.errorMessage = nil }
-        }
+        clearErrorLater { if self.errorMessage == message { self.errorMessage = nil } }
     }
 }
 
-/// Color Mode in Advanced Settings > Displays > Color: Automatic or one of the formats
-/// that match the current size, refresh rate and HDR state. Hidden when the display offers
-/// no choice. Loads when the page appears and after a restore, never on a display change:
-/// CADisplay is private, and a display change reaches every user.
+/// Color Mode in Advanced Settings > Displays > Color: Automatic or a format matching the current size,
+/// refresh rate and HDR state; hidden when there is no choice. Loads on appear, after a restore and on
+/// rebuild, only while the page is open: CADisplay is private and a display change reaches every user.
 struct AdvancedColorModePicker: View {
     @StateObject private var controller: DisplayColorModeController
 
     init(display: DisplayInfo) {
-        // Loaded here, not in onAppear: in a Form the empty Group below makes no row, so
-        // its onAppear never fires.
+        // Loaded here, not in onAppear: in a Form the empty Group below makes no row, so onAppear never
+        // fires.
         _controller = StateObject(wrappedValue: {
             let controller = DisplayColorModeController(display: display)
             controller.reload()

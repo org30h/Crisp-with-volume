@@ -1,11 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Speaker volume slider for external monitors with DDC volume (VCP 0x62),
-/// shown under the brightness slider only once the probe confirmed support
-/// (issue #23). Writes go through VolumeService's coalesced writer, so drags
-/// don't flood the I2C bus that brightness shares. No click-glide like the
-/// brightness slider: audio has no reason to fade, a jump is correct.
+/// Speaker volume slider for externals with DDC volume (VCP 0x62), shown once the probe confirmed support
+/// (#23). Writes go through VolumeService's coalesced writer so drags don't flood the I2C bus brightness
+/// shares. No click-glide: audio has no reason to fade.
 struct VolumeSliderView: View {
     @ObservedObject var display: DisplayInfo
     @ObservedObject private var volumeService = VolumeService.shared
@@ -39,7 +37,6 @@ struct VolumeSliderView: View {
         .contextMenu { limitMenu }
         .task(id: display.displayID) { localVolume = display.volume }
         .onChange(of: display.volume) { _, newValue in
-            // External change (volume keys, a probe adopting the OSD level).
             if !isDragging && abs(newValue - localVolume) >= 0.1 {
                 localVolume = newValue
             }
@@ -125,7 +122,6 @@ struct VolumeSliderView: View {
         }
     }
 
-    /// Volume change per tap of the speaker buttons, matching the volume keys' step.
     private var volumeStep: Double { 100.0 / 16.0 }
 
     private func step(_ delta: Double) {
@@ -133,12 +129,10 @@ struct VolumeSliderView: View {
     }
 }
 
-/// The panel block that holds the combined volume slider, under combined brightness
-/// and the Combined title.
+/// Block holding the combined volume slider, under the Combined title.
 struct CombinedVolumeBlock: View {
     let displays: [DisplayInfo]
 
-    /// With Show Combined Volume and Show Volume Sliders on, and two or more speaker monitors.
     @MainActor
     static func isShown(_ displays: [DisplayInfo]) -> Bool {
         let settings = SettingsService.shared
@@ -147,17 +141,14 @@ struct CombinedVolumeBlock: View {
     }
 
     var body: some View {
-        // No divider: it sits under the Combined title with combined brightness.
         CombinedVolumeSliderView(displays: displays.filter { !$0.isBuiltin })
             .padding(.bottom, 4)
     }
 }
 
-/// One speaker volume slider for every external with DDC volume, in its own panel block
-/// under the combined brightness one. It sets them all to the same level.
+/// One slider that sets every DDC-volume external to the same level.
 struct CombinedVolumeSliderView: View {
-    /// The externals; `speakers` filters on each use, since a volume probe can answer
-    /// after the panel opens.
+    /// The externals; `speakers` filters on each use, since a volume probe can answer after the panel opens.
     let displays: [DisplayInfo]
     @State private var localVolume: Double = 0
     @State private var isDragging: Bool = false
@@ -191,7 +182,6 @@ struct CombinedVolumeSliderView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
         .background {
-            // Follows the displays' volume (keys, per-display sliders) while idle.
             ForEach(displays) { display in
                 VolumeProbe(display: display) {
                     if !isDragging { localVolume = averageVolume }
@@ -201,7 +191,6 @@ struct CombinedVolumeSliderView: View {
         .onAppear { localVolume = averageVolume }
     }
 
-    /// Same step as the per-display buttons and the volume keys.
     private var volumeStep: Double { BrightnessKeySteps.step }
 
     private func step(_ delta: Double) {
@@ -216,7 +205,6 @@ struct CombinedVolumeSliderView: View {
     }
 }
 
-/// Invisible observer of one display's volume, the counterpart of BrightnessProbe.
 private struct VolumeProbe: View {
     @ObservedObject var display: DisplayInfo
     let onChange: () -> Void

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Sun step icon flanking a brightness slider: brightens while pressed, steps
-/// once on click, and keeps stepping while held (initial delay, then repeat),
-/// like holding a hardware brightness key.
+/// Sun step icon flanking a slider: steps once on click and keeps stepping while held, like a hardware key.
 struct BrightnessStepButton: View {
     let systemName: String
     let action: () -> Void
@@ -14,8 +12,7 @@ struct BrightnessStepButton: View {
         Button(action: {}) {
             Image(systemName: systemName)
                 .font(.system(size: 15))
-                // Widest glyph (speaker.wave.3.fill, 24pt), so stacked
-                // brightness and volume tracks line up.
+                // Widest glyph (speaker.wave.3.fill, 24pt), so stacked brightness and volume tracks line up.
                 .frame(width: 24)
         }
         .buttonStyle(HoldRepeatButtonStyle(action: action))
@@ -23,8 +20,7 @@ struct BrightnessStepButton: View {
     }
 }
 
-/// Lights the glyph only while physically held, and repeats the step action
-/// (initial delay, then steady repeat) for as long as it stays held.
+/// Lights the glyph only while held and repeats the step (initial delay, then steady).
 private struct HoldRepeatButtonStyle: ButtonStyle {
     let action: () -> Void
 
@@ -56,6 +52,11 @@ private struct HoldRepeatButtonStyle: ButtonStyle {
                         repeatTask = nil
                     }
                 }
+                // The panel can close while the button is held, and then no release comes.
+                .onDisappear {
+                    repeatTask?.cancel()
+                    repeatTask = nil
+                }
         }
     }
 }
@@ -69,22 +70,21 @@ struct BrightnessSliderView: View {
     @State private var localBrightness: Double = 50
     @State private var isDragging: Bool = false
     @State private var ddcStatus: Bool? = nil  // nil=unknown, true=DDC, false=Software
-    // Track-click vs drag: defer the first value change of an editing session. A click
-    // produces a single change (glide it on release); a drag produces a stream (write live).
+    /// The monitor had hardware control and stopped answering (BrightnessControlRoute.Row.lostHardware).
+    @State private var lostHardware = false
+    // Click vs drag: defer the first change of an editing session. A click gives one change (glide on
+    // release); a drag gives a stream (write live).
     @State private var dragConfirmed: Bool = false
     @State private var deferredFirstChange: Bool = false
-    // While a click's fade runs, hold the thumb at the target (see the
-    // display.brightness onChange below) instead of snapping back through the fade.
+    // While a click's fade runs, hold the thumb at the target instead of snapping back through the fade.
     @State private var clickGliding: Bool = false
 
-    /// Debug switch: `defaults write com.crisp.app crisp.showBrightnessControlMode -bool true`
-    /// (relaunch) shows the DDC/software mode row on every slider, for support threads.
-    /// Read once at launch; no Settings row on purpose.
+    /// Debug switch: `defaults write com.crisp.app crisp.showBrightnessControlMode -bool true` (relaunch)
+    /// shows the mode row on every slider. No Settings row on purpose.
     static let showControlMode = UserDefaults.standard.bool(forKey: "crisp.showBrightnessControlMode")
 
     var body: some View {
         VStack(spacing: 2) {
-            // Shown outside compact mode, or always when the debug switch is set.
             if !inForm, !compact || Self.showControlMode {
             HStack(spacing: 4) {
                 Spacer()
@@ -120,7 +120,6 @@ struct BrightnessSliderView: View {
             HStack(spacing: 8) {
                 BrightnessStepButton(systemName: "sun.min.fill") { step(-brightnessStep) }
 
-                // Native macOS slider, exactly as in the system Display panel.
                 Slider(value: $localBrightness, in: 0...max(100.0, display.maxBrightness)) { editing in
                     if editing {
                         isDragging = true
@@ -129,8 +128,8 @@ struct BrightnessSliderView: View {
                     } else {
                         isDragging = false
                         if !dragConfirmed {
-                            // A click glides to the target instead of jumping, like
-                            // brightness keys and presets. Hold the thumb until it lands.
+                            // A click glides to the target instead of jumping, like keys and presets; hold
+                            // the thumb until it lands.
                             // Measured: see docs/ui-notes.md (BrightnessSliderView: click-glide fade)
                             clickGliding = true
                             BrightnessService.shared.setBrightnessSmooth(localBrightness, for: display, duration: 0.2)
@@ -141,7 +140,6 @@ struct BrightnessSliderView: View {
                             }
                         } else {
                             Task { @MainActor in
-                                // Flush the final value; the coalescing writer already tracked the drag.
                                 await BrightnessService.shared.setBrightness(localBrightness, for: display)
                                 updateDDCStatus()
                             }
@@ -153,7 +151,7 @@ struct BrightnessSliderView: View {
                 .overlay {
                     if display.maxBrightness > 100 {
                         GeometryReader { geo in
-                            // Notch at 100%: track to its right is Extra Brightness.
+                            // Notch at 100%: the track to its right is Extra Brightness.
                             // ponytail: inset is eyeballed for .small; retune if it
                             // drifts off the thumb center at 100.
                             let inset: CGFloat = 10
@@ -167,7 +165,7 @@ struct BrightnessSliderView: View {
                         .allowsHitTesting(false)
                     }
                 }
-                // Matches Control Center's own slider size per OS version.
+                // Matches Control Center's slider size per OS version.
                 // Measured: see docs/ui-notes.md (BrightnessSliderView: control size by OS)
                 .controlSize(SystemLook.isMacOS27OrLater ? .regular : .small)
                 .accessibilityLabel("Display brightness")
@@ -175,16 +173,15 @@ struct BrightnessSliderView: View {
                 .onChange(of: localBrightness) { _, newValue in
                     guard isDragging else { return }
                     if dragConfirmed {
-                        // Applies immediately; the service picks DDC or software and paces writes.
                         display.brightness = newValue
                         Task { @MainActor in
                             await BrightnessService.shared.setBrightness(newValue, for: display)
                         }
                     } else if !deferredFirstChange {
-                        // Defer the first change so a click can glide instead of jumping.
+                        // Defer the first change so a click can glide.
                         deferredFirstChange = true
                     } else {
-                        // Second change confirms a real drag: go live from here.
+                        // Second change confirms a drag: go live.
                         dragConfirmed = true
                         display.brightness = newValue
                         Task { @MainActor in
@@ -201,6 +198,25 @@ struct BrightnessSliderView: View {
             .contextMenu {
                 if !display.isBuiltin { BrightnessLimitMenu(display: display) }
             }
+
+            // In the panel only: Advanced Settings has the Brightness Control row right below.
+            if lostHardware, !inForm {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("The monitor stopped answering. Brightness is dimmed in software.")
+                        .font(.caption)
+                        .foregroundColor(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Try Hardware Again") {
+                        BrightnessService.shared.setBrightnessControl(.hardware, for: display)
+                    }
+                    .buttonStyle(.plain)
+                    .font(.caption)
+                    .foregroundColor(.accentColor)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 2)
+            }
         }
         .task(id: display.displayID) {
             localBrightness = display.brightness
@@ -210,25 +226,24 @@ struct BrightnessSliderView: View {
             updateDDCStatus()
         }
         .onChange(of: display.brightness) { _, newValue in
-            // Holds at the click target until the fade catches up (see click-glide above).
             if clickGliding {
                 if abs(newValue - localBrightness) < 0.75 { clickGliding = false }
                 return
             }
-            // External change (preset fade, keys, another app): NSSlider doesn't
-            // interpolate, so track every fade step with a low threshold.
+            // External change (fade, keys, another app): NSSlider doesn't interpolate, so track every fade
+            // step with a low threshold.
             if !isDragging && abs(newValue - localBrightness) >= 0.1 {
                 localBrightness = newValue
             }
         }
     }
 
-    /// Animates the slider tint accent -> boost yellow past 100: .tint doesn't
-    /// interpolate on its own, so progress is the animatable data.
+    /// Animates the tint accent -> boost yellow past 100: .tint doesn't interpolate, so progress is the
+    /// animatable data.
     private struct BoostTintModifier: ViewModifier, Animatable {
         var progress: Double
-        // ViewModifier's body puts the modifier on the main actor, while
-        // Animatable's data is read off it, so this accessor says so itself.
+        // ViewModifier's body is main-actor but Animatable's data is read off it, so this accessor says so
+        // itself.
         nonisolated var animatableData: Double {
             get { progress }
             set { progress = newValue }
@@ -243,8 +258,8 @@ struct BrightnessSliderView: View {
             if #available(macOS 15.0, *) {
                 return Color.accentColor.mix(with: .yellow, by: fraction)
             }
-            // macOS 14: Color.mix is 15+; AppKit's blend interpolates in a
-            // slightly different space, indistinguishable across a tint ramp.
+            // macOS 14 has no Color.mix (15+); AppKit's blend uses a slightly different space, invisible
+            // across a tint ramp.
             return Color(nsColor: NSColor.controlAccentColor
                 .blended(withFraction: fraction, of: .systemYellow) ?? .controlAccentColor)
         }
@@ -253,33 +268,32 @@ struct BrightnessSliderView: View {
     private var activeLimit: Double? { brightnessService.brightnessLimit(for: display) }
 
     private func updateDDCStatus() {
-        // Software by the user's choice or in HDR: writes still ack there, so the
-        // latch alone would say "DDC" while brightness goes through gamma.
-        if BrightnessService.shared.brightnessControlRow(for: display).shown == .software {
+        let row = BrightnessService.shared.brightnessControlRow(for: display)
+        if row.lostHardware != lostHardware { withAnimation(.panelResize) { lostHardware = row.lostHardware } }
+        // Software by choice or in HDR: writes still ack, so the latch alone would say "DDC" while brightness
+        // goes through gamma.
+        if row.shown == .software {
             ddcStatus = .some(false)
             return
         }
         ddcStatus = BrightnessService.shared.isDDCAvailable(for: display.displayID)
     }
 
-    /// Brightness change per tap (and per hold-repeat) of the sun buttons.
     private var brightnessStep: Double { 10.0 }
 
     private func step(_ delta: Double) {
         let target = max(0, min(display.maxBrightness, display.brightness + delta))
-        // The smooth fade updates display.brightness per frame; localBrightness
-        // follows through the existing onChange sync.
+        // The fade updates display.brightness per frame; localBrightness follows through the onChange sync.
         BrightnessService.shared.setBrightnessSmooth(target, for: display)
     }
 }
 
-/// The "Combined" title over the combined brightness and volume sliders, shown when either is.
 struct CombinedHeaderBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SectionDivider()
-            // Matches DisplayRowView's bold title so this reads as another row.
-            // 14pt inset matches the display titles; the sliders below use 12pt.
+            // Matches DisplayRowView's bold title; 14pt inset like the display titles, sliders below use
+            // 12pt.
             Text("Combined")
                 .fontWeight(.semibold)
                 .lineLimit(1)
@@ -300,102 +314,44 @@ struct CombinedBrightnessView: View {
     @State private var clickGliding: Bool = false
     @State private var routeChanges = 0
 
-    /// Externals define the shared scale; unlike the built-in panel, their
-    /// current DDC percentage is already the combined control's reference.
-    private var referenceDisplays: [DisplayInfo] {
-        let externals = displays.filter { !$0.isBuiltin }
-        return externals.isEmpty ? displays : externals
-    }
-
-    /// nil makes every display take the same percentage (CombinedBrightnessMath's fallback).
     private var referenceMaxNits: Double? {
-        guard settings.matchBrightnessByLuminance else { return nil }
-        let values = referenceDisplays.compactMap(\.nominalMaxNits)
-        guard !values.isEmpty else { return nil }
-        return values.reduce(0, +) / Double(values.count)
+        let states = displays.map {
+            BrightnessService.shared.combinedDisplayState(
+                for: $0, matchByLuminance: settings.matchBrightnessByLuminance
+            )
+        }
+        return CombinedBrightnessMath.referenceMaxNits(
+            for: states, matchByLuminance: settings.matchBrightnessByLuminance
+        )
     }
 
     private var averageBrightness: Double {
-        guard !referenceDisplays.isEmpty else { return 50 }
-        return referenceDisplays.map { combinedControlValue(for: $0) }
-            .reduce(0, +) / Double(referenceDisplays.count)
-    }
-
-    /// The combined handle's position for one reference display. A display the
-    /// Brightness Control row shows as Software reports luminance through the
-    /// gamma square, every other route through its DDC-linear percent.
-    private func combinedControlValue(for display: DisplayInfo) -> Double {
-        if usesGammaCurve(display) {
-            return CombinedBrightnessMath.forcedSoftwareControlValue(
-                brightness: display.brightness,
-                displayMaxNits: display.nominalMaxNits,
-                referenceMaxNits: referenceMaxNits)
-        }
-        return CombinedBrightnessMath.controlValue(
-            brightness: display.brightness,
-            maxBrightness: display.maxBrightness,
-            displayMaxNits: display.nominalMaxNits,
-            referenceMaxNits: referenceMaxNits)
-    }
-
-    /// A display the Brightness Control row shows as Software, while the combined slider
-    /// matches by luminance: with matching off every display takes the same percentage (#298).
-    private func usesGammaCurve(_ display: DisplayInfo) -> Bool {
-        settings.matchBrightnessByLuminance
-            && BrightnessService.shared.brightnessControlRow(for: display).shown == .software
-    }
-
-    private func targetBrightness(_ combined: Double, for display: DisplayInfo) -> Double {
-        guard !display.isBuiltin else {
-            return combined / 100.0 * display.maxBrightness
-        }
-        if usesGammaCurve(display) {
-            return CombinedBrightnessMath.forcedSoftwareTargetBrightness(
-                combined: combined,
-                maxBrightness: display.maxBrightness,
-                displayMaxNits: display.nominalMaxNits,
-                referenceMaxNits: referenceMaxNits)
-        }
-        return CombinedBrightnessMath.targetBrightness(
-            combined: combined,
-            maxBrightness: display.maxBrightness,
-            displayMaxNits: display.nominalMaxNits,
-            referenceMaxNits: referenceMaxNits)
-    }
-
-    private func builtinLinearTarget(_ combined: Double, for display: DisplayInfo) -> Double? {
-        guard display.isBuiltin, display.maxBrightness <= 100.5,
-              BrightnessService.supportsLinearBrightness,
-              let referenceMaxNits,
-              let builtinMaxNits = display.nominalMaxNits else { return nil }
-        return CombinedBrightnessMath.builtinLinearTarget(
-            combined: combined,
-            referenceMaxNits: referenceMaxNits,
-            builtinMaxNits: builtinMaxNits,
-            adjustment: settings.combinedBuiltinBrightnessFactor)
+        BrightnessService.shared.combinedControlValue(
+            for: displays, matchByLuminance: settings.matchBrightnessByLuminance
+        )
     }
 
     private func setSmooth(_ combined: Double, for display: DisplayInfo) {
-        if let linear = builtinLinearTarget(combined, for: display) {
-            BrightnessService.shared.setBuiltinLinearBrightnessSmooth(linear, for: display)
-        } else {
-            BrightnessService.shared.setBrightnessSmooth(
-                targetBrightness(combined, for: display), for: display)
-        }
+        BrightnessService.shared.applyCombinedSmooth(
+            combined,
+            to: display,
+            referenceMaxNits: referenceMaxNits,
+            matchByLuminance: settings.matchBrightnessByLuminance,
+            builtinAdjustment: settings.combinedBuiltinBrightnessFactor
+        )
     }
 
     private func setImmediate(_ combined: Double, for display: DisplayInfo) async {
-        if let linear = builtinLinearTarget(combined, for: display) {
-            await BrightnessService.shared.setBuiltinLinearBrightness(linear, for: display)
-        } else {
-            let target = targetBrightness(combined, for: display)
-            display.brightness = target
-            await BrightnessService.shared.setBrightness(target, for: display)
-        }
+        await BrightnessService.shared.applyCombinedImmediate(
+            combined,
+            to: display,
+            referenceMaxNits: referenceMaxNits,
+            matchByLuminance: settings.matchBrightnessByLuminance,
+            builtinAdjustment: settings.combinedBuiltinBrightnessFactor
+        )
     }
 
     var body: some View {
-        // Read so a route change that publishes nothing on the display redraws the handle.
         _ = routeChanges
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 8) {
@@ -409,8 +365,8 @@ struct CombinedBrightnessView: View {
                     } else {
                         isDragging = false
                         if !dragConfirmed {
-                            // Same click-glide as the per-display slider (see above);
-                            // hold the handle until the probe-driven fades land.
+                            // Same click-glide as the per-display slider; hold the handle until the fades
+                            // land.
                             clickGliding = true
                             for display in displays {
                                 setSmooth(combinedBrightness, for: display)
@@ -420,7 +376,6 @@ struct CombinedBrightnessView: View {
                                 clickGliding = false
                             }
                         } else {
-                            // Drag ended, flush final value to all displays.
                             Task { @MainActor in
                                 for display in displays {
                                     await setImmediate(combinedBrightness, for: display)
@@ -436,7 +391,6 @@ struct CombinedBrightnessView: View {
                 .onChange(of: combinedBrightness) { _, newValue in
                     guard isDragging else { return }
                     if !dragConfirmed {
-                        // Defer the first change, as in BrightnessSliderView.
                         if !deferredFirstChange { deferredFirstChange = true; return }
                         dragConfirmed = true
                     }
@@ -453,11 +407,9 @@ struct CombinedBrightnessView: View {
         }
         .padding(.bottom, 4)
         .background {
-            // Mirrors the displays' real brightness so the combined handle glides in
-            // sync; skipped while dragging (the drag itself drives the displays).
+            // Mirrors the displays' real brightness so the handle glides in sync; skipped while dragging.
             ForEach(displays) { display in
                 BrightnessProbe(display: display) {
-                    // Same click-glide hold as the per-display slider.
                     if clickGliding {
                         if abs(averageBrightness - combinedBrightness) < 0.75 { clickGliding = false }
                         return
@@ -467,11 +419,9 @@ struct CombinedBrightnessView: View {
             }
         }
         .onChange(of: settings.matchBrightnessByLuminance) { _, _ in
-            // The handle moves to the new scale; the displays change on the next slider move.
             if !isDragging { combinedBrightness = averageBrightness }
         }
         .onChange(of: settings.combinedBuiltinBrightnessFactor) { _, _ in
-            // Visible immediately: keep the external reference fixed, re-aim the built-in.
             guard !isDragging else { return }
             combinedBrightness = averageBrightness
             for display in displays where display.isBuiltin {
@@ -482,9 +432,8 @@ struct CombinedBrightnessView: View {
             combinedBrightness = averageBrightness
         }
         .onReceive(NotificationCenter.default.publisher(for: BrightnessService.routeChanged)) { _ in
-            // A fallback latch, HDR, and a click in the Brightness Control row
-            // change which curve the readback uses without moving any display's
-            // brightness, so the probe-driven sync keeps the old handle position.
+            // A fallback latch, HDR, or a Brightness Control click changes the readback curve without moving
+            // any brightness, so the probe sync would keep the old handle position.
             routeChanges += 1
             guard !isDragging else { return }
             combinedBrightness = averageBrightness
@@ -493,17 +442,14 @@ struct CombinedBrightnessView: View {
 
     private func stepAll(_ delta: Double) {
         let target = max(0, min(100, combinedBrightness + delta))
-        // Handle is not moved here; it follows the displays' real brightness via
-        // BrightnessProbe, so it stays in sync instead of running its own ramp.
+        // Handle follows the displays via BrightnessProbe rather than running its own ramp.
         for display in displays {
             setSmooth(target, for: display)
         }
     }
 }
 
-/// Invisible observer of one display's brightness. Lets an aggregate control (the
-/// combined slider) react to the displays' real per-frame fade without owning a
-/// separate animation. Zero-sized, so it adds nothing to layout.
+/// Observes one display's brightness so the combined slider follows the real per-frame fade. Zero-sized.
 private struct BrightnessProbe: View {
     @ObservedObject var display: DisplayInfo
     let onChange: () -> Void

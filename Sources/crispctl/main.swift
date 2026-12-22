@@ -1,8 +1,8 @@
 import Darwin
 import Foundation
 private struct ClientFailure: Error { let message: String }
-/// --json prints the server's reply as it came, for scripts and agents; without it,
-/// text for people (#227). It may stand anywhere among the arguments.
+/// --json prints the server's reply as it came, for scripts and agents; otherwise text for
+/// people (#227). It may stand anywhere among the arguments.
 private let jsonOutput = CommandLine.arguments.contains("--json")
 private func systemFailure(_ operation: String) -> ClientFailure {
     ClientFailure(message: "control socket \(operation) failed: \(String(cString: strerror(errno)))")
@@ -88,6 +88,8 @@ private func receive(from client: Int32) throws -> Data {
         case let .frame(frame): return frame
         case let .failure(message): throw ClientFailure(message: message)
         case .incomplete:
+            // The receive timeout: strerror would say "Resource temporarily unavailable".
+            if count < 0, errno == EAGAIN { throw ClientFailure(message: "Crisp did not answer in time") }
             if count < 0, errno != EINTR { throw systemFailure("read") }
         }
     }
@@ -96,9 +98,8 @@ private func fail(_ message: String, code: Int32) -> Never {
     FileHandle.standardError.write(jsonOutput ? CrispControlModel.encode(.failure(message)) : Data("error: \(message)\n".utf8))
     Darwin.exit(code)
 }
-/// The version of the Crisp this tool ships inside: crispctl lives at
-/// Crisp.app/Contents/MacOS/crispctl, so the app's Info.plist is two levels up from
-/// the executable once the /usr/local/bin link is resolved.
+/// The version of the Crisp this tool ships in: crispctl lives at Crisp.app/Contents/MacOS/,
+/// so the Info.plist is two levels up from the executable once the /usr/local/bin link is resolved.
 private func bundledVersion() -> String {
     guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return "unknown" }
     let plist = executable.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Info.plist")
@@ -107,8 +108,7 @@ private func bundledVersion() -> String {
     }
     return version
 }
-/// Writes the skill where the agent reads it and prints the path. Overwrites an
-/// older copy, so running it again after an update refreshes it.
+/// Writes the skill where the agent reads it and prints the path; overwrites an older copy.
 private func installSkill(for agent: String) -> Never {
     let file = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(CrispControlCLIModel.skillFolders[agent] ?? "")

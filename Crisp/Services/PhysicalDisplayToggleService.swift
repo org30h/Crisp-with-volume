@@ -234,12 +234,9 @@ final class PhysicalDisplayToggleService: ObservableObject {
 
     // MARK: - Disconnect / Reconnect
 
-    /// Disconnects a physical display and records a snapshot for later reconnect. Refuses if it
-    /// would leave zero active displays, so the user can never black out their only screen.
-    /// Runs in `connectionQueue`, so the last-screen guard sees every earlier change.
-    /// `fromPreset` (#211): a built-in disconnect leaves no parked record, so it ends at the next
-    /// undock, and the restore of the other displays is awaited, so the preset's own settings
-    /// land after it instead of being undone by it.
+    /// Refuses to leave no active display; runs in `connectionQueue` so that guard sees every
+    /// earlier change. `fromPreset` (#211): no parked record for the built-in, and the restore of
+    /// the other displays is awaited so the preset's own settings land after it.
     @discardableResult
     func disconnect(_ display: DisplayInfo, returnInput: UInt16? = nil, fromPreset: Bool = false) async -> Result<Void, ToggleError> {
         await connectionQueue.run { await self.performDisconnect(display, returnInput: returnInput, fromPreset: fromPreset) }
@@ -266,8 +263,9 @@ final class PhysicalDisplayToggleService: ObservableObject {
             uuid: display.displayUUID,
             displayID: displayID,
             name: display.name,
-            width: display.pixelWidth,
-            height: display.pixelHeight,
+            // The size the panel row shows now; pixelWidth is from when the entry was built.
+            width: display.currentDisplayMode?.width ?? display.pixelWidth,
+            height: display.currentDisplayMode?.height ?? display.pixelHeight,
             isBuiltin: display.isBuiltin,
             returnInput: returnInput,
             companions: companions
@@ -316,8 +314,7 @@ final class PhysicalDisplayToggleService: ObservableObject {
         }
     }
 
-    /// The HDR switch as it stands, or nil if this display has none. Read through
-    /// DisplayManager for the DisplayInfo the HDR API needs.
+    /// The HDR switch as it stands, or nil if this display has none.
     private func liveHDR(_ displayID: CGDirectDisplayID) -> Bool? {
         guard let display = displayManager?.displays.first(where: { $0.displayID == displayID }),
               BrightnessBoostService.shared.isEligibleForHDRToggle(display) else { return nil }
@@ -372,11 +369,9 @@ final class PhysicalDisplayToggleService: ObservableObject {
         }
     }
 
-    /// Reconnects a previously disconnected display and drops it from the disconnected set.
-    /// `byUser` is false only for the blackout rescue; a user's Reconnect of the built-in holds
-    /// the Tools switch off until the next undock.
-    /// The blackout rescue (`byUser` false) skips `connectionQueue`: with no screen lit, it
-    /// must not wait behind a change stuck in the DDC hold.
+    /// `byUser` is false only for the blackout rescue, which skips `connectionQueue`: with no
+    /// screen lit it must not wait behind a change stuck in the DDC hold. A user's Reconnect of
+    /// the built-in holds the Tools switch off until the next undock.
     @discardableResult
     func reconnect(uuid: String, byUser: Bool = true) async -> Result<Void, ToggleError> {
         guard byUser else { return await performReconnect(uuid: uuid, byUser: false) }
@@ -420,8 +415,6 @@ final class PhysicalDisplayToggleService: ObservableObject {
         record.isBuiltin ?? (CGDisplayIsBuiltin(id) == 1)
     }
 
-    /// Finds the current CGDirectDisplayID for a disconnected record by matching its UUID
-    /// across the full (incl. disabled) display list.
     private func resolveCurrentID(for record: DisconnectedDisplay) -> CGDirectDisplayID? {
         allDisplaysIncludingDisabled().first { uuid(for: $0) == record.uuid }
     }
@@ -877,10 +870,8 @@ final class PhysicalDisplayToggleService: ObservableObject {
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard let self else { return }
             defer { self.restoreInFlight = false }
-            // One sample isn't enough: the count can trail reality by up to ~150ms (issue #117).
-            // Re-polled (not watched) since the count during a display sleep isn't reliable
-            // either. See docs/display-notes.md (restoreIfNoActiveDisplay).
-            // Near a wake the bound is wakeSettleRepolls (#168).
+            // Re-polled, not watched: the count trails reality (#117) and is unreliable during a
+            // display sleep. Near a wake the bound is wakeSettleRepolls (#168).
             var settled = self.phantomAwareActiveDisplayCount()
             var repolls = 0
             while settled == 0, repolls < self.repollLimit(askedAt: asked) {
@@ -1027,6 +1018,41 @@ final class PhysicalDisplayToggleService: ObservableObject {
         disconnected = decoded
         // Nothing is disconnected yet; this only seeds the "Disconnected" UI. The first
         // refresh after launch re-applies it through reconcile(), where the safety rails are.
+    }
+}
+
+// MARK: - Built-in display shortcut
+
+extension PhysicalDisplayToggleService {
+    var canToggleBuiltin: Bool {
+        BuiltinDisplayToggle.isAvailable(in: builtinToggleState, hasBattery: Self.hasBattery)
+    }
+
+    private var builtinToggleState: BuiltinDisplayToggle.State {
+        .init(
+            isSupported: isSupported,
+            connected: displayManager?.displays.map { .init(uuid: $0.displayUUID, isBuiltin: $0.isBuiltin) } ?? [],
+            disconnected: disconnected.map { .init(uuid: $0.uuid, isBuiltin: $0.isBuiltin) }
+        )
+    }
+
+    /// Toggles the built-in panel even when it is absent from the live display list.
+    /// Decide inside the queue so earlier connection changes have finished first.
+    /// A reconnect is a user action, so Auto-Disconnect stays off until the next undock.
+    @discardableResult
+    func toggleBuiltin() async -> Result<Void, ToggleError> {
+        await connectionQueue.run {
+            switch BuiltinDisplayToggle.action(for: self.builtinToggleState) {
+            case .unsupported: return .failure(.unsupportedPlatform)
+            case .notFound: return .failure(.displayNotFound)
+            case .reconnect(let uuid): return await self.performReconnect(uuid: uuid, byUser: true)
+            case .disconnect(let uuid):
+                guard let display = self.displayManager?.displays.first(where: { $0.displayUUID == uuid }) else {
+                    return .failure(.displayNotFound)
+                }
+                return await self.performDisconnect(display, returnInput: nil, fromPreset: false)
+            }
+        }
     }
 }
 

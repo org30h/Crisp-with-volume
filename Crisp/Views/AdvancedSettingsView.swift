@@ -1,15 +1,14 @@
 import SwiftUI
 
-// The three tabs of the Advanced Settings window (AdvancedSettingsWindowController).
-// A setting goes here when Crisp works fully without it: it fixes an unusual monitor,
-// tunes a default, or serves scripts and power users (docs/DESIGN.md). A row that does
-// not apply on this Mac right now is hidden.
+// The three tabs of the Advanced Settings window. A setting goes here when Crisp works fully without it
+// (docs/DESIGN.md); a row that doesn't apply on this Mac is hidden.
 
 // MARK: - General
 
 struct AdvancedGeneralTab: View {
     @ObservedObject private var settings = SettingsService.shared
     @ObservedObject private var autoBrightness = AutoBrightnessService.shared
+    @ObservedObject private var menuBarIcon = MenuBarIconVisibility.shared
     @EnvironmentObject var displayManager: DisplayManager
     @State private var cliInstalled = CrispctlInstaller.isInstalled
 
@@ -17,34 +16,31 @@ struct AdvancedGeneralTab: View {
         displayManager.displays.filter { !VirtualDisplayService.shared.isVirtualDisplay($0.displayID) }
     }
 
-    /// The combined volume slider needs the volume sliders and two speakers.
     private var showsCombinedVolume: Bool {
         settings.showVolumeSliders
             && physicalDisplays.filter { !$0.isBuiltin && $0.volumeSupported }.count > 1
     }
 
-    /// The ratio relates the built-in to the externals, so it needs both to be on.
     private var hasBuiltinAndExternal: Bool {
         physicalDisplays.contains(where: { $0.isBuiltin }) && physicalDisplays.contains(where: { !$0.isBuiltin })
     }
 
-    /// Auto Brightness follows the built-in's own brightness, so a Mac without one has none.
-    /// Still shown while on, so it can be turned off. From the display list: the service's
-    /// own read exists only once tracking runs.
+    /// Auto Brightness follows the built-in's own brightness. Still shown while on so it can be turned off;
+    /// read from the display list since the service's read exists only while tracking.
     private var showsAutoBrightness: Bool {
         physicalDisplays.contains(where: { $0.isBuiltin }) || autoBrightness.isEnabled
     }
 
-    /// The slider's own value: 100% is Crisp's match from the rated nits. The effective
-    /// ratio (external nits / built-in nits x this) read as a second, unrelated number.
+    /// 100% is Crisp's match from the rated nits; the effective ratio would read as a second, unrelated
+    /// number.
     private var ratioPercent: Int {
         Int((settings.combinedBuiltinBrightnessFactor * 100).rounded())
     }
 
     var body: some View {
         let showsSwitches = PhysicalDisplayToggleService.shared.isSupported
-        // No built-in panel to turn off on a Mac with no battery (a disconnected built-in
-        // leaves the display list, so the battery is the laptop test), nor on Intel.
+        // No built-in to turn off with no battery (a disconnected built-in leaves the display list, so the
+        // battery is the laptop test), nor on Intel.
         let showsAutoDisconnect = showsSwitches && PhysicalDisplayToggleService.hasBattery
         Form {
             Section {
@@ -55,6 +51,13 @@ struct AdvancedGeneralTab: View {
                         settings.launchAtLogin = LaunchService.shared.isEnabled
                     }
                 ))
+                if menuBarIcon.isVisible {
+                    Toggle("Show in Menu Bar", isOn: $menuBarIcon.isVisible)
+                } else {
+                    CenteredToggle(title: "Show in Menu Bar",
+                                   detail: Text("Crisp works from the menu bar, one click from your displays."),
+                                   isOn: $menuBarIcon.isVisible)
+                }
             }
             Section("Brightness") {
                 if showsAutoBrightness {
@@ -68,13 +71,15 @@ struct AdvancedGeneralTab: View {
                     }
                 }
                 Toggle("Show Combined Brightness", isOn: $settings.showCombinedBrightness)
-                if (settings.showCombinedBrightness || autoBrightness.isEnabled) && physicalDisplays.count > 1 {
+                let usesLuminanceMatching = settings.showCombinedBrightness
+                    || autoBrightness.isEnabled
+                    || settings.brightnessKeyTarget != .underCursor
+                if usesLuminanceMatching && physicalDisplays.count > 1 {
                     CenteredToggle(title: "Match brightness by luminance",
                                    detail: Text("Matched by each display's rated nits"),
                                    isOn: $settings.matchBrightnessByLuminance)
                 }
-                if settings.matchBrightnessByLuminance
-                    && (settings.showCombinedBrightness || autoBrightness.isEnabled) && hasBuiltinAndExternal {
+                if settings.matchBrightnessByLuminance && usesLuminanceMatching && hasBuiltinAndExternal {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(alignment: .firstTextBaseline) {
                             Text("Absolute brightness ratio")
@@ -98,7 +103,6 @@ struct AdvancedGeneralTab: View {
                                isOn: $settings.smoothBrightnessChanges)
             }
             Section("Volume") {
-                // Hiding the sliders does not disable the volume keys.
                 Toggle("Show Volume Sliders", isOn: $settings.showVolumeSliders)
                 if showsCombinedVolume {
                     Toggle("Show Combined Volume", isOn: $settings.showCombinedVolume)
@@ -118,16 +122,21 @@ struct AdvancedGeneralTab: View {
                     }
                 }
             }
-            Section("Menu Bar") {
-                if showsSwitches {
+            if showsSwitches {
+                Section("Menu Bar") {
                     CenteredToggle(title: "Show Connection Switches",
                                    detail: Text("A switch on each display row that disconnects it"),
                                    isOn: $settings.showConnectionSwitches)
                 }
-                if !KeepAwakeService.isDisabledByPolicy {
-                    CenteredToggle(title: "Keep Awake in Menu Bar",
+            }
+            if !KeepAwakeService.isDisabledByPolicy {
+                Section("Keep Awake") {
+                    CenteredToggle(title: "Show in Menu Bar",
                                    detail: Text("Click the cup to turn Keep Awake on or off, right-click it for a time limit"),
                                    isOn: $settings.showKeepAwakeInMenuBar)
+                    CenteredToggle(title: "Keep Displays On",
+                                   detail: Text("Off, the Mac stays awake and the displays still sleep on their normal timer"),
+                                   isOn: $settings.keepAwakeDisplaysOn)
                 }
             }
             if CrispctlInstaller.isAvailable {
@@ -156,16 +165,15 @@ struct AdvancedGeneralTab: View {
 
 // MARK: - Keyboard
 
-/// The curated global-shortcut actions (issues #61, #160, #23). Per-preset shortcuts
-/// live on the presets in the panel, not here.
+/// Curated global-shortcut actions (#61, #160, #23). Per-preset shortcuts live on the presets.
 struct AdvancedKeyboardTab: View {
     @ObservedObject private var settings = SettingsService.shared
+    @ObservedObject private var displayToggle = PhysicalDisplayToggleService.shared
     @EnvironmentObject var displayManager: DisplayManager
-    // Until the keys can work the section asks for access (the panel asks too, so people
-    // who never open this window are asked); then it picks which displays the keys adjust.
-    // The access is not observable, so it is re-read when Crisp becomes active.
+    // Until the keys can work the section asks for access (the panel asks too); then it picks which displays
+    // the keys adjust. Access isn't observable, so it is re-read when Crisp becomes active.
     @State private var keyAccess = BrightnessKeyService.shared.access
-    /// The switch was turned on in this window: on macOS 27.3 the steps show under it.
+    /// Turned on in this window: on macOS 27.3 the steps show under it.
     @State private var requesting = BrightnessKeyService.shared.asked
 
     private var splitPermissions: Bool {
@@ -173,7 +181,6 @@ struct AdvancedKeyboardTab: View {
         return false
     }
 
-    /// Externals with speaker volume, which the volume keys can drive.
     private var volumeDisplays: [DisplayInfo] {
         displayManager.displays.filter { !$0.isBuiltin && $0.volumeSupported }
     }
@@ -185,7 +192,6 @@ struct AdvancedKeyboardTab: View {
                     Picker("Brightness Keys", selection: $settings.brightnessKeyTarget) {
                         ForEach(BrightnessKeyTarget.allCases, id: \.self) { Text(targetName($0)).tag($0) }
                     }
-                    // Keyed by displayUUID so the choice survives reconnects.
                     if settings.brightnessKeyTarget == .selected {
                         ForEach(displayManager.displays) { display in
                             Toggle(display.name, isOn: Binding(
@@ -229,7 +235,6 @@ struct AdvancedKeyboardTab: View {
                         Button("Open System Settings") { BrightnessKeyService.openSettings() }
                     }
                 } else {
-                    // Also in the panel, which is where most people meet it.
                     CenteredToggle(
                         title: "Brightness and volume keys",
                         detail: splitPermissions
@@ -248,30 +253,41 @@ struct AdvancedKeyboardTab: View {
                         )
                     )
                     if splitPermissions && (requesting || keyAccess == .pending) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("To finish in System Settings:")
-                            Text("1. Click +, then choose Crisp under Recently Requested.")
-                            Text("2. Click Override System Protections, then OK on each row.")
-                            Text("Choose Apps does not work for the keys.")
-                                .foregroundStyle(.secondary)
-                            Button("Open System Settings") { BrightnessKeyService.openSettings() }
-                                .padding(.top, 2)
-                        }
-                        .font(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
+                        KeyPermissionSteps(inForm: true)
                     }
                 }
             }
-            Section("Keyboard Shortcuts") {
-                recorder("Toggle HiDPI", \.hidpiShortcut) { settings.hidpiShortcut = $0 }
-                caption("Switches the display under the pointer between HiDPI and low resolution.")
-                recorder("Brightness Up", \.brightnessUpShortcut) { settings.brightnessUpShortcut = $0 }
-                recorder("Brightness Down", \.brightnessDownShortcut) { settings.brightnessDownShortcut = $0 }
-                caption("Steps brightness like the brightness keys, on the same displays. For keyboards without them.")
-                recorder("Volume Up", \.volumeUpShortcut) { settings.volumeUpShortcut = $0 }
-                recorder("Volume Down", \.volumeDownShortcut) { settings.volumeDownShortcut = $0 }
-                recorder("Mute", \.muteShortcut) { settings.muteShortcut = $0 }
-                caption("Presses the volume keys for the selected sound output. Needs the same access as the brightness keys.")
+            Section {
+                recorder("Toggle HiDPI", .hidpi)
+                if displayToggle.canToggleBuiltin {
+                    recorder("Toggle Built-in Display", .builtinDisplay)
+                }
+            } header: {
+                Text("Display Shortcuts")
+            } footer: {
+                displayToggle.canToggleBuiltin
+                    ? caption(Text("Toggle HiDPI switches the display under the pointer between HiDPI and the same size without it.")
+                        + Text(verbatim: " ")
+                        + Text("Toggle Built-in Display turns the built-in display off or back on while another display is active."))
+                    : caption(Text("Toggle HiDPI switches the display under the pointer between HiDPI and the same size without it."))
+            }
+            Section {
+                recorder("Brightness Up", .brightnessUp)
+                recorder("Brightness Down", .brightnessDown)
+            } header: {
+                Text("Brightness Shortcuts")
+            } footer: {
+                caption(Text("They step brightness like the brightness keys, on the same displays."))
+            }
+            Section {
+                recorder("Volume Up", .volumeUp)
+                recorder("Volume Down", .volumeDown)
+                recorder("Mute", .mute)
+            } header: {
+                Text("Volume Shortcuts")
+            } footer: {
+                // swiftlint:disable:next line_length - localized literal, splitting would change its catalog key
+                caption(Text("They work like the volume keys, for the selected sound output, and need the same access as the brightness keys."))
             }
         }
         .formStyle(.grouped)
@@ -295,22 +311,21 @@ struct AdvancedKeyboardTab: View {
         }
     }
 
-    /// Commits at once (no form to save): store, take the combo off whatever else held
-    /// it, re-register.
-    private func recorder(_ label: String, _ path: KeyPath<SettingsService, KeyboardShortcut?>,
-                          assign: @escaping (KeyboardShortcut?) -> Void) -> some View {
+    /// Commits at once: store, take the combo off whatever held it, re-register.
+    private func recorder(_ label: String, _ action: ShortcutSettings.Action) -> some View {
         ShortcutRecorderRow(
             label: label,
             shortcut: Binding(
-                get: { settings[keyPath: path] },
-                set: { newValue in settings.assignStaticShortcut(newValue, assign: assign) }
+                get: { settings.shortcut(for: action) },
+                set: { newValue in settings.assignStaticShortcut(newValue, to: action) }
             ),
+            horizontalPadding: 0,
             stopsOnPanelClose: false
         )
     }
 
-    private func caption(_ text: LocalizedStringKey) -> some View {
-        Text(text)
+    private func caption(_ text: Text) -> some View {
+        text
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -319,10 +334,8 @@ struct AdvancedKeyboardTab: View {
 
 // MARK: - Displays
 
-/// The connected displays as pictures in a row, left to right as they are arranged (as
-/// System Settings > Displays shows them), and the selected one's settings below. The row
-/// scrolls sideways when the displays do not fit, so every name and shape stays whole.
-/// Virtual displays have their own tab.
+/// The connected displays as pictures, left to right as arranged, and the selected one's settings below. The
+/// row scrolls sideways when they don't fit. Virtual displays have their own tab.
 struct AdvancedDisplaysTab: View {
     @EnvironmentObject var displayManager: DisplayManager
     @State private var selection: CGDirectDisplayID?
@@ -338,21 +351,21 @@ struct AdvancedDisplaysTab: View {
                 ForEach(displays) { display in
                     DisplayPicture(display: display, isSelected: display.displayID == selected?.displayID)
                         .onTapGesture { selection = display.displayID }
+                        .accessibilityAction { selection = display.displayID }
                 }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
             let showsArrange = displayManager.displays.count > 1
             ZStack(alignment: .bottomLeading) {
-                // Centred on the whole width while the row fits, scrolled when it does not.
-                // The same inset on both sides keeps the pictures clear of the button.
+                // Centred while the row fits, scrolled when it doesn't; equal insets keep the pictures clear
+                // of the button.
                 // ponytail: fixed inset for the button's width; measure it if a translation outgrows it.
                 ViewThatFits(in: .horizontal) {
                     pictures.frame(maxWidth: .infinity)
                     ScrollView(.horizontal) { pictures }
                 }
                 .padding(.horizontal, showsArrange ? 100 : 0)
-                // Outside the scrolling row, so it stays in reach with many displays.
                 if showsArrange {
                     Button("Arrange…") { arranging = true }
                         .padding(.leading, 20)
@@ -363,11 +376,11 @@ struct AdvancedDisplaysTab: View {
             Divider()
             if let selected {
                 AdvancedDisplayPage(display: selected, displayManager: displayManager)
-                    .id(selected.displayID)  // fresh controllers per display
+                    // Fresh controllers per display. The object, not the ID: a swapped ID gets a new entry.
+                    .id(ObjectIdentifier(selected))
             }
         }
         .frame(maxWidth: .infinity)  // the window sets the width, scroll bar included
-        // The panel's arranger (Tools > Arrange Displays) in a sheet, as System Settings has.
         .sheet(isPresented: $arranging) {
             VStack(alignment: .trailing, spacing: 12) {
                 ArrangementView()
@@ -381,8 +394,7 @@ struct AdvancedDisplaysTab: View {
     }
 }
 
-/// One display in the row: its wallpaper in the display's shape, sized by its physical
-/// diagonal so a 49-inch display reads larger than a 24-inch one, and its full name.
+/// One display in the row: its wallpaper in the display's shape, sized by physical diagonal.
 private struct DisplayPicture: View {
     @ObservedObject var display: DisplayInfo
     let isSelected: Bool
@@ -392,8 +404,8 @@ private struct DisplayPicture: View {
         let aspect = display.bounds.height > 0 ? display.bounds.width / display.bounds.height : 16.0 / 9
         let millimetres = CGDisplayScreenSize(display.displayID)
         let diagonal = hypot(millimetres.width, millimetres.height)
-        // ponytail: 0.2 pt per mm puts a 27-inch 16:9 at about 120 pt wide, as System Settings
-        // draws it; a laptop reads as at least 20 inch so it is not tiny; no EDID size reads as 27 inch.
+        // ponytail: 0.2 pt per mm puts a 27-inch 16:9 at about 120 pt wide, as System Settings draws it; a
+        // laptop reads as at least 20 inch; no EDID size reads as 27 inch.
         let points = min(max(diagonal > 0 ? diagonal : 686, 500), 1300) * 0.2
         let height = points / (1 + aspect * aspect).squareRoot()
         return CGSize(width: height * aspect, height: height)
@@ -401,7 +413,6 @@ private struct DisplayPicture: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            // A black bezel, and a base under the built-in, as System Settings draws them.
             VStack(spacing: 0) {
                 Group {
                     if let wallpaper {
@@ -425,8 +436,7 @@ private struct DisplayPicture: View {
                 .font(.callout.weight(.semibold))
                 .fixedSize()
         }
-        // The selected display points at its settings with a notch in the line below the
-        // row, as in System Settings. The row's bottom padding is 16.
+        // The selected display points at its settings with a notch below the row (row bottom padding is 16).
         .overlay(alignment: .bottom) {
             if isSelected {
                 SelectionNotch().fill(Color(nsColor: .windowBackgroundColor))
@@ -443,7 +453,6 @@ private struct DisplayPicture: View {
     }
 }
 
-/// An open-bottomed triangle: the notch under the selected display picture.
 private struct SelectionNotch: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -454,8 +463,7 @@ private struct SelectionNotch: Shape {
     }
 }
 
-/// The displays the Displays tab lists (every one but Crisp's virtual displays); also
-/// decides whether the tab is shown.
+/// Displays the Displays tab lists (all but Crisp's virtual ones); also decides whether the tab shows.
 @MainActor
 func advancedSettingsDisplays(_ displays: [DisplayInfo]) -> [DisplayInfo] {
     displays.filter { !VirtualDisplayService.shared.isVirtualDisplay($0.displayID) }
@@ -476,8 +484,8 @@ private struct AdvancedDisplayPage: View {
     @State private var profilePath: URL?
     @State private var errorText: String?
     @State private var busy = false
-    /// Bumped on every display reconfiguration, which an HDR flip fires: macOS offers
-    /// "Automatically adjust brightness" on an HDR external only while HDR is on.
+    /// Bumped on every display reconfiguration (an HDR flip fires one): macOS offers "Automatically adjust
+    /// brightness" on an HDR external only while HDR is on.
     @State private var screenChanges = 0
 
     init(display: DisplayInfo, displayManager: DisplayManager) {
@@ -505,7 +513,7 @@ private struct AdvancedDisplayPage: View {
                     }
                     .disabled(rotation.pending != nil)
                 }
-                NotchView(display: display, inForm: true)
+                NotchView(controller: modes, inForm: true)
                 if let message = modes.errorMessage ?? rotation.errorMessage ?? errorText {
                     Text(message).font(.caption).foregroundStyle(.secondary)
                 }
@@ -539,16 +547,17 @@ private struct AdvancedDisplayPage: View {
                     .task { await loadProfiles() }
                 }
                 if !display.isBuiltin {
+                    // Rebuilt on each display change: a refresh or HDR change gives another list (#384).
                     AdvancedColorModePicker(display: display)
+                        .id(screenChanges)
                 }
                 HDRToggleView(display: display, inForm: true)
+                DitheringToggle(display: display)
+                    .id(screenChanges)
             }
-            // No header: the slider row says Brightness, as in System Settings.
             Section {
-                // The panel's slider (DDC, gamma or the system's own).
-                // An HStack, not LabeledContent: the form puts a LabeledContent label at the
-                // top of a slider row. labelsHidden, or the form gives the slider's empty
-                // label a column and the bar starts late.
+                // The panel's slider. An HStack, not LabeledContent (the form puts that label at the top of a
+                // slider row); labelsHidden, or the empty label takes a column.
                 HStack {
                     Text("Brightness")
                     Spacer()
@@ -565,15 +574,24 @@ private struct AdvancedDisplayPage: View {
                     .id(screenChanges)
             }
             Section("Connection") {
+                // Only where DDC can reach the display (a DisplayLink dock has none).
+                if !display.isBuiltin,
+                   display.ddcOff || BrightnessService.shared.brightnessControlRow(for: display).visible {
+                    // swiftlint:disable:next line_length - localized literal, splitting would change its catalog key
+                    CenteredToggle(title: "Hardware Control (DDC)", detail: Text("Brightness, volume and input over the cable. Turn off if this display blanks or drops out when Crisp starts, as it can behind some USB-C hubs."),
+                                   isOn: Binding(
+                        get: { !display.ddcOff },
+                        set: { DDCService.shared.setOff(!$0, for: display) }
+                    ))
+                }
                 AdvancedInputPicker(display: display)
                 // A display stops being main only when another one becomes main.
                 Toggle("Main Display", isOn: Binding(get: { display.isMain }, set: { if $0 { makeMain() } }))
                     .disabled(display.isMain)
-                if !display.isBuiltin {
-                    // On for a monitor that never answers the 0x62 probe read forces write-only
-                    // volume (#57); off stops volume commands to a monitor whose DDC stops after
-                    // repeated volume writes (#245). Shown whatever Show Volume Sliders says:
-                    // the volume keys use DDC volume also with the sliders hidden.
+                if !display.isBuiltin, !display.ddcOff {
+                    // On: a monitor that never answers the 0x62 probe is write-only for volume (#57). Off:
+                    // stop volume commands to a monitor whose DDC dies after repeated writes (#245). Shown
+                    // whatever Show Volume Sliders says: the keys use DDC volume too.
                     CenteredToggle(title: "Volume Control", detail: Text(
                         "Speaker volume over DDC. Turn it off if the monitor stops answering, or on if it doesn't report volume."),
                                    isOn: Binding(
@@ -581,7 +599,6 @@ private struct AdvancedDisplayPage: View {
                         set: { VolumeService.shared.setEnabled($0, for: display) }
                     ))
                 }
-                // Last, as on the card: it removes the display from this tab.
                 if PhysicalDisplayToggleService.shared.isSupported,
                    !PhysicalDisplayToggleService.shared.wouldLeaveNoActiveDisplay(display.displayID) {
                     CenteredRow(title: "Disconnect Display",
@@ -605,7 +622,6 @@ private struct AdvancedDisplayPage: View {
         }
     }
 
-    /// The panel's split: the native size first, then HiDPI and Non-HiDPI sizes.
     private var resolutionPicker: some View {
         let groups = modes.resolutionGroups
         return Picker("Resolution", selection: Binding(
@@ -650,10 +666,7 @@ private struct AdvancedDisplayPage: View {
 
     private func showError(_ text: String) {
         errorText = text
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            errorText = nil
-        }
+        clearErrorLater { [shown = errorText] in if errorText == shown { errorText = nil } }
     }
 }
 
@@ -672,9 +685,13 @@ private struct AdvancedInputPicker: View {
     var body: some View {
         if service.isAvailable(for: display) {
             CenteredRow(title: "Input", detail: detail) {
-                Picker("Input", selection: Binding(get: { service.macInput[uuid] }, set: { if let value = $0 { choose(value) } })) {
+                Picker("Input", selection: Binding(get: { service.macInput[uuid] }, set: { if let value = $0 { pick(value) } })) {
                     if service.macInput[uuid] == nil { Text("").tag(UInt16?.none) }
                     ForEach(service.options(for: display), id: \.self) { Text(verbatim: inputLabel($0)).tag(Optional($0)) }
+                    if service.offersChoosingAgain(for: display) {
+                        Divider()
+                        Text("Choose Again…").tag(Optional(Self.chooseAgainTag))
+                    }
                 }
                 .labelsHidden()
                 .fixedSize()
@@ -684,17 +701,28 @@ private struct AdvancedInputPicker: View {
                 await service.refreshInput(display)
                 await service.readListIfNeeded(display)
             }
-            if service.markedByUser.contains(uuid) {
-                LabeledContent("") {
-                    Button("Choose Again") { service.forgetMark(for: display) }.buttonStyle(.link)
-                }
-            }
+        }
+    }
+
+    /// Menu tag for Choose Again; no input uses 0xFFFF (DDC codes are below 0x20).
+    private static let chooseAgainTag: UInt16 = .max
+
+    private func pick(_ value: UInt16) {
+        if value == Self.chooseAgainTag {
+            service.forgetMark(for: display)
+            message = nil
+        } else {
+            choose(value)
         }
     }
 
     private var detail: Text {
         if let message { return Text(message).foregroundColor(.red) }
-        if service.macInput[uuid] == nil { return Text("Crisp could not read which input this Mac is on. Choose it once.") }
+        if service.macInput[uuid] == nil {
+            return service.markedByUser.contains(uuid)
+                ? Text("Choose which input this Mac is on.")
+                : Text("Crisp could not read which input this Mac is on. Choose it once.")
+        }
         if PhysicalDisplayToggleService.shared.wouldLeaveNoActiveDisplay(display.displayID) {
             return Text("This is the only display, so it stays connected while it shows the other input.")
         }
@@ -705,6 +733,7 @@ private struct AdvancedInputPicker: View {
         guard !pending, value != service.macInput[uuid] else { return }
         guard service.macInput[uuid] != nil else {
             service.mark(value, for: display)
+            message = nil
             return
         }
         pending = true
@@ -714,17 +743,14 @@ private struct AdvancedInputPicker: View {
             displayManager.refreshDisplays()
             if case .failure(let error) = result {
                 message = error.description
-                try? await Task.sleep(nanoseconds: 3_000_000_000)
-                message = nil
+                clearErrorLater { [shown = message] in if message == shown { message = nil } }
             }
         }
     }
 }
 
-/// A form row with its control centred on the title and the description, used for every
-/// row with a description in this window (Didrik, 2026-11-19; a stock form row puts the
-/// control level with the title). The fonts are the stock row's, compared in an
-/// off-screen render.
+/// A form row with its control centred on the title and description, used for every row with a description
+/// (Didrik, 2026-11-19; a stock row puts the control level with the title).
 struct CenteredRow<Control: View>: View {
     let title: LocalizedStringKey
     let detail: Text
@@ -742,6 +768,29 @@ struct CenteredRow<Control: View>: View {
     }
 }
 
+/// GPU dithering for this display (#381). Hidden where the display has no dithering entry.
+private struct DitheringToggle: View {
+    let display: DisplayInfo
+    // Read at creation: an empty row never appears, so onAppear would never run.
+    @State private var isOn: Bool?
+
+    init(display: DisplayInfo) {
+        self.display = display
+        _isOn = State(initialValue: DitherService.shared.isOn(for: display))
+    }
+
+    var body: some View {
+        if let isOn {
+            // swiftlint:disable:next line_length - localized literal, splitting would change its catalog key
+            CenteredToggle(title: "GPU Dithering", detail: Text("The Mac blends nearby colors to hide steps in gradients. Some people see it as a faint shimmer and turn it off. Whether it changes the picture depends on the display."),
+                           isOn: Binding(get: { isOn }, set: {
+                DitherService.shared.set($0, for: display)
+                self.isOn = DitherService.shared.isOn(for: display)
+            }))
+        }
+    }
+}
+
 private struct CenteredToggle: View {
     let title: LocalizedStringKey
     let detail: Text
@@ -749,7 +798,25 @@ private struct CenteredToggle: View {
 
     var body: some View {
         CenteredRow(title: title, detail: detail) {
-            Toggle(title, isOn: $isOn).labelsHidden()
+            // In this row the switch has its name but no press action for VoiceOver (a press reported
+            // success and did nothing, measured 2026-12-21), so it gets one.
+            Toggle(title, isOn: $isOn).labelsHidden().accessibilityAction { isOn.toggle() }
+        }
+    }
+}
+
+/// Menu bar icon on or off. AppKit keeps the state and macOS's Menu Bar hide sets the same flag (measured on
+/// 27.3), so Crisp keeps no setting. With the icon hidden, opening Crisp again shows Advanced Settings
+/// (#345).
+@MainActor final class MenuBarIconVisibility: ObservableObject {
+    static let shared = MenuBarIconVisibility()
+    weak var item: NSStatusItem?
+
+    var isVisible: Bool {
+        get { item?.isVisible ?? true }
+        set {
+            objectWillChange.send()
+            item?.isVisible = newValue
         }
     }
 }

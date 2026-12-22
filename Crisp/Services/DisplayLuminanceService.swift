@@ -3,23 +3,15 @@ import CoreGraphics
 import IOKit
 import os
 
-/// CoreDisplay's per-display info dictionary. Shared with PhysicalDisplayToggleService,
-/// which reads kCGDisplayIsVirtualDevice from it.
-let _CoreDisplayCreateInfoDictionary: (@convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?)? = {
-    guard let handle = dlopen("/System/Library/Frameworks/CoreDisplay.framework/CoreDisplay", RTLD_LAZY),
-          let symbol = dlsym(handle, "CoreDisplay_DisplayCreateInfoDictionary") else { return nil }
-    return unsafeBitCast(
-        symbol,
-        to: (@convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?).self
-    )
-}()
+/// CoreDisplay's per-display info dictionary. Also read by PhysicalDisplayToggleService (kCGDisplayIsVirtualDevice).
+let _CoreDisplayCreateInfoDictionary = privateSymbol(PrivateFramework.coreDisplay, "CoreDisplay_DisplayCreateInfoDictionary",
+    as: (@convention(c) (CGDirectDisplayID) -> Unmanaged<CFDictionary>?).self)
 
-/// Reads the display's absolute-luminance ceiling used to put built-in and DDC
-/// brightness on one scale. Apple publishes SDR nits through CoreDisplay; an
-/// external monitor publishes CTA/EDID max luminance in IORegistry as 16.16.
+/// The display's absolute-luminance ceiling, to put built-in and DDC brightness on one scale. Apple publishes
+/// SDR nits through CoreDisplay; an external publishes CTA/EDID max luminance in IORegistry as 16.16.
 enum DisplayLuminanceService {
     private static let log = Logger(subsystem: "com.crisp.app", category: "brightness")
-    /// Below 40 nits nothing is a display panel; above 10 000 nothing is a nominal peak.
+    /// Below 40 nits is no display panel; above 10 000 is no nominal peak.
     private static let plausibleNits: ClosedRange<Double> = 40...10_000
 
     static func maximumSDRNits(displayID: CGDirectDisplayID, isBuiltin: Bool) -> Double? {
@@ -31,25 +23,19 @@ enum DisplayLuminanceService {
     private static func builtinMaximumSDRNits(displayID: CGDirectDisplayID) -> Double? {
         guard let dictionary = _CoreDisplayCreateInfoDictionary?(displayID)?.takeRetainedValue()
                 as? [String: Any] else { return nil }
-        // Non-reference is the normal Apple XDR preset; the reference peak
-        // is the fallback for fixed-luminance reference presets.
+        // Non-reference is the normal XDR preset; the reference peak is the fallback for fixed-luminance presets.
         for key in ["NonReferencePeakSDRLuminance", "ReferencePeakSDRLuminance"] {
             if let value = number(dictionary[key]), plausibleNits.contains(value) { return value }
         }
         return nil
     }
 
-    /// Finds the external display's node the same way DDC pairing finds its channel
-    /// (same identity parser, same matcher, same DisplayAttributes traversal order),
-    /// so a monitor that pairs for brightness reads its luminance from the same node.
+    /// Finds the node the way DDC pairing finds its channel (same parser, matcher and traversal order), so a
+    /// monitor that pairs for brightness reads luminance from the same node.
     private static func externalMaximumNits(displayID: CGDirectDisplayID) -> Double? {
         let nodes = registryNodes()
         guard !nodes.isEmpty else { return nil }
-        var count: UInt32 = 0
-        CGGetOnlineDisplayList(0, nil, &count)
-        var ids = [CGDirectDisplayID](repeating: 0, count: Int(count))
-        CGGetOnlineDisplayList(count, &ids, &count)
-        let displays = ids.prefix(Int(count)).filter { CGDisplayIsBuiltin($0) == 0 }.map {
+        let displays = CGHelpers.onlineDisplays().filter { CGDisplayIsBuiltin($0) == 0 }.map {
             (id: $0, identity: DDCServiceMatcher.Identity(
                 vendor: CGDisplayVendorNumber($0), product: CGDisplayModelNumber($0), serial: CGDisplaySerialNumber($0)))
         }
@@ -63,20 +49,22 @@ enum DisplayLuminanceService {
         let nits: Double?
     }
 
-    /// One walk serves every display of a reconfiguration: loadDetails asks once
-    /// per display within the same second, and the walk covers the whole service
-    /// plane (about half a second on this Mac).
+    /// One walk per display set: loadDetails asks once per display within a second, and the walk takes
+    /// about half a second. A display that arrives later is not in an earlier walk, so the set is part of the key.
     private final class Cache: @unchecked Sendable {
         let lock = NSLock()
         var nodes: [Node] = []
         var at = Date.distantPast
+        var online: [CGDirectDisplayID] = []
     }
     private static let cache = Cache()
 
     private static func registryNodes() -> [Node] {
         cache.lock.lock()
         defer { cache.lock.unlock() }
-        if Date().timeIntervalSince(cache.at) < 5 { return cache.nodes }
+        let online = CGHelpers.onlineDisplays()
+        if online == cache.online, Date().timeIntervalSince(cache.at) < 5 { return cache.nodes }
+        cache.online = online
         var nodes: [Node] = []
         let root = IORegistryGetRootEntry(kIOMainPortDefault)
         defer { IOObjectRelease(root) }
@@ -102,8 +90,7 @@ enum DisplayLuminanceService {
         return nodes
     }
 
-    /// CoreDisplay publishes CTA luminance as unsigned 16.16 fixed point; on an HDR
-    /// monitor it is the HDR peak, which is why the settings keep a fine-tuning ratio.
+    /// Unsigned 16.16 fixed point; on an HDR monitor it is the HDR peak, hence the fine-tuning ratio in settings.
     private static func maximumNits(in luminance: [String: Any]?) -> Double? {
         guard let raw = number(luminance?["Max"]), raw > 0 else { return nil }
         let nits = raw > 10_000 ? raw / 65_536.0 : raw
@@ -111,9 +98,6 @@ enum DisplayLuminanceService {
     }
 
     private static func number(_ value: Any?) -> Double? {
-        if let value = value as? NSNumber { return value.doubleValue }
-        if let value = value as? Double { return value }
-        if let value = value as? Int { return Double(value) }
-        return nil
+        (value as? NSNumber)?.doubleValue
     }
 }
